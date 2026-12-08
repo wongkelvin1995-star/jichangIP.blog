@@ -20,7 +20,7 @@
    - 框架预设：Astro（或“无”）
    - 构建命令：`npm run build`
    - 构建输出目录：`dist`
-   - 环境变量 `NODE_VERSION`：`22`
+   - 环境变量 `NODE_VERSION`：`24`（Astro 7.4 要求 Node ≥ 22.23.4）
 4. `functions/` 目录会被自动识别为 Pages Functions。
 
 ### 方式 B：命令行直接上传
