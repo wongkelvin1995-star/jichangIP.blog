@@ -1,0 +1,82 @@
+---
+/** IP 信誉评分模拟器：交互控件 + 结果区。持续显示“模拟数据，非真实检测”。 */
+const radio = (name: string, opts: [string, string][], checked: string) => ({ name, opts, checked });
+const abuse = radio('abuse', [['none', '无举报'], ['reports', '有举报，置信度 0%'], ['low', '低'], ['mid', '中'], ['high', '高'], ['severe', '严重']], 'none');
+const network = radio('network', [['residential', '住宅宽带'], ['mobile', '移动网络'], ['business', '商业网络'], ['hosting', '数据中心 / 托管']], 'hosting');
+const blacklist = radio('blacklist', [['0', '未命中'], ['1', '命中 1 个'], ['2', '命中 2 个'], ['3', '命中 3 个']], '0');
+---
+<div class="sim-banner" role="status">模拟数据，非真实检测 · 结果不会进入机场档案、推荐或排名</div>
+<section data-simulator class="container" style="padding-top:24px;padding-bottom:48px">
+  <div class="sim-grid">
+    <form class="card" aria-label="模拟条件">
+      <h2 style="font-size:22px">设置模拟条件</h2>
+      <div class="sim-control">
+        <label class="title" for="sim-ip">示例地址（IANA 文档保留地址，不对应任何真实网络）</label>
+        <select id="sim-ip" name="exampleIp">
+          <option value="192.0.2.10">192.0.2.10（RFC 5737）</option>
+          <option value="198.51.100.24">198.51.100.24（RFC 5737）</option>
+          <option value="203.0.113.77">203.0.113.77（RFC 5737）</option>
+          <option value="2001:db8::a1">2001:db8::a1（RFC 3849）</option>
+        </select>
+      </div>
+      <fieldset class="sim-control">
+        <legend>历史滥用记录程度</legend>
+        <div class="opt-row">{abuse.opts.map(([v, l]) => <label><input type="radio" name={abuse.name} value={v} checked={v === abuse.checked} /><span>{l}</span></label>)}</div>
+      </fieldset>
+      <fieldset class="sim-control">
+        <legend>代理及匿名网络标记</legend>
+        <div class="opt-row">
+          <label><input type="checkbox" name="tor" /><span>Tor 出口</span></label>
+          <label><input type="checkbox" name="vpn" /><span>VPN</span></label>
+          <label><input type="checkbox" name="proxy" /><span>公开代理</span></label>
+          <label><input type="checkbox" name="relay" /><span>隐私中继</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="sim-control">
+        <legend>网络类型风险信号</legend>
+        <div class="opt-row">{network.opts.map(([v, l]) => <label><input type="radio" name={network.name} value={v} checked={v === network.checked} /><span>{l}</span></label>)}</div>
+      </fieldset>
+      <fieldset class="sim-control">
+        <legend>黑名单命中情况</legend>
+        <div class="opt-row">{blacklist.opts.map(([v, l]) => <label><input type="radio" name={blacklist.name} value={v} checked={v === blacklist.checked} /><span>{l}</span></label>)}</div>
+      </fieldset>
+      <fieldset class="sim-control">
+        <legend>数据源覆盖（取消勾选即模拟该数据源缺失）</legend>
+        <div class="opt-row">
+          <label><input type="checkbox" name="src-abuseipdb" checked /><span>滥用信誉库（35）</span></label>
+          <label><input type="checkbox" name="src-privacy" checked /><span>VPN / 代理分类（20）</span></label>
+          <label><input type="checkbox" name="src-torList" checked /><span>Tor 出口列表（10）</span></label>
+          <label><input type="checkbox" name="src-networkType" checked /><span>网络类型分类（15）</span></label>
+          <label><input type="checkbox" name="src-dnsbl" checked /><span>DNSBL 黑名单（20）</span></label>
+        </div>
+        <p class="small muted" style="margin:6px 0 0">括号内为该数据源对覆盖率的贡献。覆盖率低于 70% 时不显示数值评分。</p>
+      </fieldset>
+      <div class="btn-row">
+        <button type="button" class="btn secondary" data-act="saveA">保存为方案 A</button>
+        <button type="button" class="btn secondary" data-act="saveB">保存为方案 B</button>
+        <button type="button" class="btn ghost" data-act="reset">重置全部条件</button>
+      </div>
+    </form>
+    <div>
+      <div class="card" aria-live="polite">
+        <h2 style="font-size:22px">模拟结果</h2>
+        <div data-result><p class="muted">需要启用 JavaScript 才能实时计算。</p></div>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" class="btn ghost" data-act="json">导出 JSON 示例报告</button>
+          <button type="button" class="btn ghost" data-act="png">导出 PNG 示例报告</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h2 style="font-size:20px">方案对比</h2>
+        <div data-compare></div>
+      </div>
+      <div class="notice" style="margin-top:20px">
+        <p><b>从模拟走向真实检测：</b>模拟器使用与真实检测完全相同的评分函数。想看自己当前出口的实际数据，请前往 <a href="/ip-check/#detector">IP 检测</a>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  import { initSimulator } from '../../lib/client/simulator';
+  document.querySelectorAll<HTMLElement>('[data-simulator]').forEach((el) => initSimulator(el));
+</script>

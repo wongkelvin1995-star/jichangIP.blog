@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import Dashboard from '../../components/ip-dashboard/Dashboard.astro';
+import { TASKS } from '../../lib/client/tasks';
+import { webAppSchema } from '../../lib/seo/schema';
+
+const title = 'IP 检测：在线查询公网出口 IP、ASN 与 IP 质量';
+const description = '免费在线 IP 检测工具：查询公网出口 IPv4 与 IPv6 地址、ASN、RDAP 注册资料、多库地理定位、IP 类型、滥用与黑名单记录，并检查 DNS、WebRTC 与多出口一致性。';
+---
+<Base title={title} description={description} path="/ip-check/" crumbs={[{ name: '首页', href: '/' }, { name: 'IP 检测', href: '/ip-check/' }]}
+  schema={[webAppSchema({ name: '机场 IP 在线 IP 检测', description, path: '/ip-check/' })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Real-Time IP Inspection Engine</div>
+      <h1>IP 检测：查看你的公网出口 IP 与网络信誉</h1>
+      <p class="lead">点击“开始检测”后，本站会读取服务器实际观察到的出口地址，并按你的授权调用已配置的数据源，逐项完成 16 项检测。每一项都会显示真实状态、判断依据与限制条件。</p>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <Dashboard />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid-12">
+      <div class="span-7 prose">
+        <h2 style="border:none;margin-top:0;padding:0">这个 IP 检测工具会做什么</h2>
+        <p>普通的“IP 查询”只告诉你一个地址和大致位置。本工具把一次检测拆成三层：</p>
+        <ol>
+          <li><b>你是谁（出口地址）</b>：服务器在连接层看到的公网 IPv4 或 IPv6 地址，以及 Cloudflare 边缘节点提供的 ASN 与位置。</li>
+          <li><b>这个地址是什么（公开情报）</b>：RDAP 注册资料、多个定位数据库的对比、IP 类型分类、匿名网络标记、历史滥用和黑名单记录。</li>
+          <li><b>你的环境是否一致（本地与多端点检查）</b>：IPv4/IPv6 出口、DNS 解析器、WebRTC 候选地址、多个检测端点之间的出口是否一致。</li>
+        </ol>
+        <h3>两个评分为什么分开</h3>
+        <p><b>IP 信誉评分</b>描述地址本身在公开数据中的风险信号，<b>环境一致性评分</b>描述你的连接在不同路径上是否表现一致。一个地址可以信誉良好但环境不一致（例如 WebRTC 暴露了另一个地址），反之亦然。两者使用不同的数据、不同的方法，所以不合并成一个总分。</p>
+        <h3>IPv4 检测与 IPv6 检测</h3>
+        <p>浏览器访问网站时会根据网络情况选择 IPv4 或 IPv6。主连接只能看到其中一种；要同时检测两种协议，需要分别只解析到 A 记录和 AAAA 记录的探针主机名。如果站点管理员尚未部署这两个探针，该项会显示“数据源未配置”，而不是假装通过。更多说明见 <a href="/network-lab/ipv4-ipv6/">IPv4 与 IPv6 出口研究</a>。</p>
+        <h3>手动查询其他 IP</h3>
+        <p>切换到“手动 IP 查询”可以查询任意合法的公网地址。私有地址、运营商级 NAT 地址、文档示例地址等会在浏览器和服务器两端被拦截。手动查询只返回该地址的公开情报，不会把你本人的 DNS、WebRTC 或浏览器环境套用到被查询的地址上。</p>
+        <h3>结果状态的含义</h3>
+        <p>每项检测只会是以下状态之一：等待检测、正在检测、检测通过、存在提示、存在风险信号、结果未知、暂不支持、请求超时、数据源未配置。<b>结果未知、请求超时、数据源未配置都不计为通过</b>。</p>
+        <h3>隐私</h3>
+        <p>检测由你手动启动。调用第三方信誉数据库之前需要你勾选同意；不勾选时只执行本站自身端点和本地检查。本站不建立与身份关联的检测历史，导出报告默认隐藏完整 IP。详见 <a href="/privacy/">隐私政策</a>。</p>
+      </div>
+      <div class="span-5">
+        <div class="card">
+          <h2 style="font-size:20px">16 项检测与限制</h2>
+          <ol style="padding-left:1.3em;font-size:14.5px">
+            {TASKS.map((t) => <li style="margin-bottom:6px"><b>{t.name}</b><br /><span class="muted">{t.limitation}</span></li>)}
+          </ol>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="font-size:18px">延伸阅读</h2>
+          <ul style="font-size:15px;padding-left:1.2em">
+            <li><a href="/blog/airport-ip-check-guide/">机场 IP 检测完整指南</a></li>
+            <li><a href="/ip-purity/">IP 纯净度评分怎么看</a></li>
+            <li><a href="/methodology/">数据方法与评分模型</a></li>
+            <li><a href="/tools/asn/">ASN 查询与 RDAP</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

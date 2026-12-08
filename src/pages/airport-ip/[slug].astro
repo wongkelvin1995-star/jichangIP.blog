@@ -1,0 +1,114 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { eligibility, isStale, KIND_LABEL, VERIFICATION_LABEL } from '../../lib/airports';
+import { articleSchema } from '../../lib/seo/schema';
+
+export async function getStaticPaths() {
+  const brands = await getCollection('airports');
+  const reports = await getCollection('reports');
+  return brands.map((b) => ({ params: { slug: b.data.slug }, props: { b, reports } }));
+}
+const { b, reports } = Astro.props;
+const d = b.data;
+const { Content } = await render(b);
+const mine = reports.filter((r) => r.data.brandSlug === d.slug).sort((x, y) => (y.data.testDate ?? '').localeCompare(x.data.testDate ?? ''));
+const samples = mine.filter((r) => r.data.kind === 'exit-ip-sample');
+const el = eligibility(b, reports);
+const path = `/airport-ip/${d.slug}/`;
+const title = `${d.name}机场 IP 档案：出口样本与资料核实`;
+const description = `${d.name}${d.englishName ? `（${d.englishName}）` : ''}的机场 IP 研究档案：站长实测出口 IP 样本 ${samples.length} 个，列出 ASN、出口地区与测试日期，并单独标注官方声明与商业推广关系。`;
+const updated = new Date(`${d.sourceUpdated.toISOString().slice(0, 10)}T00:00:00Z`);
+---
+<Base title={title} description={description.slice(0, 158)} path={path} crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 档案', href: '/airport-ip/' }, { name: d.name, href: path }]} ogType="article" updated={updated}
+  schema={[articleSchema({ title, description, path, published: updated, updated, type: 'Article' })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">机场 IP 档案 · 资料收录序号 #{String(d.listOrder).padStart(2, '0')}</div>
+      <h1>{d.name}{d.englishName && <span class="muted" style="font-weight:500"> {d.englishName}</span>} 机场 IP 研究档案</h1>
+      <p style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="tag">品牌资料：{VERIFICATION_LABEL[d.profileStatus]}</span>
+        <span class={`tag ${samples.length ? 'brand' : 'warn'}`}>IP 检测：{VERIFICATION_LABEL[d.ipTestStatus]}（{samples.length} 个出口样本）</span>
+        <span class="tag">{el.eligible ? '满足排名条件' : '样本不足，不参与评分排名'}</span>
+      </p>
+      <div class="meta">
+        <span>编辑：<a href="/author/kevin/">凯文</a></span>
+        <span>资料更新：<time datetime={d.sourceUpdated.toISOString().slice(0, 10)}>{d.sourceUpdated.toISOString().slice(0, 10)}</time></span>
+        <span>资料来源：站长提供的品牌资料库</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container grid-12">
+      <div class="span-7">
+        <h2>出口 IP 实测样本</h2>
+        {samples.length === 0 ? (
+          <p class="notice warn">该品牌尚无站长实测的出口 IP 样本。下方的套餐、线路与“原生 IP”等描述均为官方声明，本站未核实。</p>
+        ) : (
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>测试日期</th><th>节点</th><th>出口地区</th><th>ASN / 运营商</th><th>IP 类型</th><th>信誉评分</th></tr></thead>
+              <tbody>
+                {samples.map((s) => (
+                  <tr>
+                    <td class="mono"><a href={`/airport-ip/reports/${s.data.slug}/`}>{s.data.testDate}</a>{isStale(s.data.testDate) && <span class="tag warn">已过期</span>}</td>
+                    <td>{s.data.node}</td>
+                    <td>{s.data.exitRegion}</td>
+                    <td><span class="mono">{s.data.asn}</span><br /><small>{s.data.operator}</small></td>
+                    <td>{s.data.ipType ?? <span class="muted">未记录</span>}</td>
+                    <td>{s.data.reputationScore ?? <span class="muted">未记录</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p class="small muted" style="margin-top:10px">出口地区与 ASN 来自测试工具当时显示的结果；完整 IP 未在原始资料中提供，因此不公开。单个节点的结果不代表该品牌全部节点。</p>
+
+        {mine.length > 0 && (
+          <>
+            <h3 style="margin-top:28px">全部站长实测记录</h3>
+            <ul>{mine.map((r) => <li><a href={`/airport-ip/reports/${r.data.slug}/`}>{r.data.title}</a> <span class="tag">{KIND_LABEL[r.data.kind]}</span></li>)}</ul>
+          </>
+        )}
+      </div>
+      <div class="span-5">
+        <div class="card">
+          <h3>推荐资格核对</h3>
+          <div class="criteria">{el.checks.map((c) => <div class={c.ok ? 'ok' : 'no'}>{c.label}<br /><small class="muted">{c.detail}</small></div>)}</div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>官方资料摘要</h3>
+          <div class="brand-card">
+            <div class="row"><span>节点地区</span><span>{d.regions ?? '—'}</span></div>
+            <div class="row"><span>线路</span><span>{d.lineType ?? '见下方分地区说明'}</span></div>
+            <div class="row"><span>协议</span><span>{d.protocol ?? '—'}</span></div>
+            <div class="row"><span>设备</span><span>{d.devices ?? '—'}</span></div>
+            <div class="row"><span>客户端</span><span>{d.platforms ?? '—'}</span></div>
+            <div class="row"><span>入门价格</span><span>{d.entryPrice ?? '—'}</span></div>
+            {d.couponCode && <div class="row"><span>优惠码</span><span class="mono">{d.couponCode}（{d.couponDiscount}）</span></div>}
+          </div>
+          {d.brandIpClaim && <p class="notice warn small" style="margin-top:12px"><b>品牌关于 IP 的声明（待核实）：</b>{d.brandIpClaim}</p>}
+          {d.officialUrl && <p class="small" style="margin:10px 0 0">官网（资料提供）：<a href={d.officialUrl} rel="nofollow noopener" target="_blank">{d.officialUrl}</a></p>}
+          {d.affiliateUrl && (
+            <>
+              <p style="margin:14px 0 6px"><a class="btn" href={d.affiliateUrl} rel="sponsored noopener" target="_blank">访问 {d.name}（推广链接）</a></p>
+              <p class="sponsored-note">商业关系：{d.commercialRelationship} <a href="/disclosure/">披露政策</a></p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="border:none">
+    <div class="container">
+      <div class="prose">
+        <h2 style="border:none;margin-top:0">品牌官方资料（官方声明）</h2>
+        <p class="notice">以下套餐、线路、流媒体与 AI 支持等内容整理自站长提供的品牌资料，属于官方声明，与本站实测记录分开管理；价格与规则以品牌结算页为准。</p>
+        <Content />
+      </div>
+    </div>
+  </section>
+</Base>

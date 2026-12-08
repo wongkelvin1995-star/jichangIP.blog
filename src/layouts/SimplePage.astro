@@ -1,0 +1,31 @@
+---
+import Base from './Base.astro';
+import type { Crumb } from '../lib/seo/schema';
+
+interface Props {
+  title: string;
+  h1: string;
+  description: string;
+  path: string;
+  kicker?: string;
+  lead?: string;
+  updated: string;
+  schema?: object[];
+  crumbs?: Crumb[];
+}
+const p = Astro.props;
+const crumbs = p.crumbs ?? [{ name: '首页', href: '/' }, { name: p.h1, href: p.path }];
+---
+<Base title={p.title} description={p.description} path={p.path} crumbs={crumbs} schema={p.schema} updated={new Date(`${p.updated}T00:00:00Z`)}>
+  <header class="page-hero">
+    <div class="container">
+      {p.kicker && <div class="kicker">{p.kicker}</div>}
+      <h1>{p.h1}</h1>
+      {p.lead && <p class="lead">{p.lead}</p>}
+      <div class="meta"><span>负责编辑：<a href="/author/kevin/">凯文</a></span><span>最后更新：<time datetime={p.updated}>{p.updated}</time></span></div>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container"><div class="prose"><slot /></div></div>
+  </section>
+</Base>

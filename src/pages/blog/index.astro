@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { blogSchema } from '../../lib/seo/schema';
+import { SITE } from '../../data/site';
+
+const articles = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+const description = '机场 IP 编辑凯文撰写的原创研究文章：IP 纯净度、检测评分解读、IPPURE 使用、原生与广播 IP、DNS 与 WebRTC、AI 工具与自媒体网络环境。';
+---
+<Base title="原创研究文章：IP 检测方法与网络环境指南" description={description} path="/blog/" crumbs={[{ name: '首页', href: '/' }, { name: '研究文章', href: '/blog/' }]} schema={[blogSchema({ name: '机场 IP 研究文章', description, path: '/blog/', posts: articles.map((a) => ({ title: a.data.title, href: `/blog/${a.id}/`, published: a.data.published, updated: a.data.updated })) })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Research Articles</div>
+      <h1>原创研究文章</h1>
+      <p class="lead">围绕实测方法、数据解读与选购判断撰写的长期内容。每篇文章公开数据来源与研究限制，并标注发布与更新日期。</p>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container">
+      <div class="cards">
+        {articles.map((a) => (
+          <a class="card card-link" href={`/blog/${a.id}/`}>
+            <span class="tag brand">{a.data.category}</span>
+            <h2 style="font-size:19px;margin-top:10px">{a.data.title}</h2>
+            <p class="muted" style="font-size:15px">{a.data.description}</p>
+            <p class="small muted" style="margin:0">{SITE.editor} · 更新于 <time datetime={a.data.updated.toISOString().slice(0, 10)}>{a.data.updated.toISOString().slice(0, 10)}</time></p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

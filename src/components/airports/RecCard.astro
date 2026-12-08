@@ -1,0 +1,73 @@
+---
+/** 首页“机场 IP 推荐”横向长卡片：资料全部来自站长提供的 MD 与导入的实测记录 */
+import type { CollectionEntry } from 'astro:content';
+import { annualMonthly, fmtPrice, monogram, type Editorial } from '../../lib/recommendation';
+
+interface Props {
+  ed: Editorial;
+  brand: CollectionEntry<'airports'>;
+  reports: CollectionEntry<'reports'>[];
+}
+const { ed, brand, reports } = Astro.props;
+const d = brand.data;
+const own = reports.filter((r) => r.data.brandSlug === d.slug);
+const samples = own.filter((r) => r.data.kind === 'exit-ip-sample');
+const monthly = annualMonthly(ed);
+const entry = d.affiliateUrl ?? d.officialUrl;
+---
+<article class="rec-card" id={`rec-${d.slug}`} aria-labelledby={`rec-h-${d.slug}`}>
+  <div class="rec-side">
+    <div class="rec-rank" aria-label={`推荐排名第 ${ed.rank}`}><span>No.</span>{String(ed.rank).padStart(2, '0')}</div>
+    <div class="rec-logo" role="img" aria-label={`${d.name} 文字标识（品牌未提供 LOGO 文件）`}>{monogram(d.name)}</div>
+  </div>
+  <div class="rec-main">
+    <header class="rec-head">
+      <h3 id={`rec-h-${d.slug}`}>{d.name}{d.englishName && <small>{d.englishName}</small>}</h3>
+      {ed.positioning && <p class="rec-pos"><span class="tag">品牌定位 · 官方资料</span> {ed.positioning}</p>}
+    </header>
+
+    <p class="rec-intro">{ed.intro}</p>
+
+    {ed.reasons.length > 0 && (
+      <ul class="rec-reasons" aria-label="主要推荐理由">
+        {ed.reasons.map((r) => <li>{r}</li>)}
+      </ul>
+    )}
+
+    <div class="rec-price" aria-label="套餐价格">
+      <div>
+        <div class="k">最低套餐价格（常规）</div>
+        {ed.lowestPlan ? (
+          <div class="v"><b class="mono">¥{fmtPrice(ed.lowestPlan.price)}</b> <span>/ {ed.lowestPlan.period}</span></div>
+          <div class="s">{ed.lowestPlan.plan} · {ed.lowestPlan.traffic}</div>
+        ) : <div class="v">暂无价格资料</div>}
+      </div>
+      <div>
+        <div class="k">年付折算月价</div>
+        {monthly && ed.annualPlan ? (
+          <div class="v"><b class="mono">¥{monthly}</b> <span>/ 月（折算）</span></div>
+          <div class="s">{ed.annualPlan.plan} · {ed.annualPlan.traffic} · 年付 ¥{fmtPrice(ed.annualPlan.annualTotal)} ÷ 12，不可按月单独购买</div>
+        ) : <div class="v">暂无年付资料</div>}
+      </div>
+      <div>
+        <div class="k">优惠码 / 促销</div>
+        <div class="v">{d.couponCode ? <span><span class="mono">{d.couponCode}</span>{d.couponDiscount ? ` · ${d.couponDiscount}` : ''}</span> : '资料未提供优惠码'}</div>
+        {ed.promoNote && <div class="s">{ed.promoNote}</div>}
+      </div>
+    </div>
+
+    <dl class="rec-facts">
+      <div><dt>线路类型</dt><dd>{d.lineType ?? '资料未列出'}</dd></div>
+      <div><dt>节点地区</dt><dd>{d.regions ?? '资料未列出'}</dd></div>
+      <div><dt>IP 属性资料</dt><dd>{d.brandIpClaim ? <span>{d.brandIpClaim} <span class="tag warn">官方声明，待核实</span></span> : '品牌资料未声明 IP 属性'}</dd></div>
+      <div><dt>站长使用体验</dt><dd>{own.length ? `站长实测记录 ${own.length} 条（${[...new Set(own.map((r) => r.data.testDate))].join('；')}）` : '暂无可公开的站长实测记录，待补充'}</dd></div>
+      <div><dt>品牌体验评分</dt><dd><span class="tag">待补充评分</span> 站长尚未确认各维度分值</dd></div>
+      <div><dt>真实 IP 样本</dt><dd>{samples.length ? samples.map((s) => `${s.data.exitRegion ?? '地区未记录'} · ${s.data.asn ?? 'ASN 未记录'}（${s.data.testDate}）`).join('；') : '暂无出口 IP 样本'}</dd></div>
+    </dl>
+
+    <div class="btn-row rec-actions">
+      <a class="btn secondary" href={`/airport-ip/${d.slug}/`}>机场详细档案</a>
+      {entry && <a class="btn ghost" href={entry} rel="sponsored noopener" target="_blank">官网入口（推广链接）</a>}
+    </div>
+  </div>
+</article>

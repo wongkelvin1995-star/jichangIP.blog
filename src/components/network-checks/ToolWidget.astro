@@ -1,0 +1,99 @@
+---
+/**
+ * 工具页内嵌的独立检测小部件：webrtc / dns / asn。
+ * 均需用户点击后才执行；结果只在页面展示，不上传（ASN 查询除外，见授权说明）。
+ */
+import { CLIENT_CONFIG } from '../../data/site';
+interface Props {
+  tool: 'webrtc' | 'dns' | 'asn';
+}
+const { tool } = Astro.props;
+const titles = { webrtc: 'WebRTC 本地检测', dns: 'DNS 解析器检测', asn: 'ASN 与 RDAP 查询' };
+---
+<section class="card light" data-tool={tool} data-config={JSON.stringify(CLIENT_CONFIG)} aria-labelledby={`tool-${tool}`} style="margin:24px 0">
+  <h2 id={`tool-${tool}`} style="font-size:22px;border:none;margin-top:0;padding:0">{titles[tool]}</h2>
+  {tool === 'webrtc' && (
+    <p class="small muted">在浏览器本地创建一次 WebRTC 连接，通过 STUN 服务器（<span class="mono">{CLIENT_CONFIG.stunUrl}</span>）收集候选地址，并与本站观察到的出口对比。候选地址不会上传到本站；STUN 服务器会看到这次请求。</p>
+  )}
+  {tool === 'dns' && (
+    <p class="small muted">{CLIENT_CONFIG.dnsProbeDomain ? '点击后浏览器会解析一个一次性子域名，本站的权威 DNS 记录是哪个解析器发起了查询。' : '本站的 DNS 检测设施尚未部署，点击后会如实显示“数据源未配置”。'}</p>
+  )}
+  {tool === 'asn' && (
+    <>
+      <label for="asn-ip" class="small" style="display:block;margin-bottom:6px">输入公网 IP（留空则查询你当前的出口）</label>
+      <div class="lookup-row" style="margin-bottom:10px"><input id="asn-ip" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="例如 1.1.1.1" data-asn-input /></div>
+      <label class="check-line" style="margin-bottom:10px"><input type="checkbox" data-asn-consent /> <span>我同意把该地址发送给 IANA / 区域互联网注册机构的 RDAP 服务及已配置的数据源。</span></label>
+    </>
+  )}
+  <div class="btn-row"><button type="button" class="btn" data-run>开始检测</button></div>
+  <div data-out aria-live="polite" style="margin-top:14px"></div>
+</section>
+
+<script>
+  import { checkPublicIp, maskIp } from '../../lib/ip-validation';
+  import { dnsCheck, fetchJson, webrtcCheck } from '../../lib/client/checks';
+  import { deriveIntelTasks } from '../../lib/client/tasks';
+  import { STATUS_ICON, STATUS_LABEL, type CheckStatus, type IntelligenceResult } from '../../lib/types';
+  import type { ClientConfig } from '../../data/site';
+
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const chip = (s: CheckStatus) => `<span class="status st-${s}"><span class="ico" aria-hidden="true">${STATUS_ICON[s]}</span>${STATUS_LABEL[s]}</span>`;
+
+  document.querySelectorAll<HTMLElement>('[data-tool]').forEach((root) => {
+    const cfg = JSON.parse(root.dataset.config ?? '{}') as ClientConfig;
+    const out = root.querySelector<HTMLElement>('[data-out]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-run]')!;
+    const tool = root.dataset.tool;
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      out.innerHTML = `${chip('running')} <span class="small">正在检测…</span>`;
+      try {
+        if (tool === 'webrtc') {
+          const [w, cur] = await Promise.all([
+            webrtcCheck(cfg.stunUrl, 6000),
+            fetchJson<{ ip: string | null }>('/api/ip/current', { timeoutMs: 6000 }).then((r) => r.data.ip).catch(() => null),
+          ]);
+          if (!w.supported) { out.innerHTML = `${chip('unsupported')} 浏览器不支持或已禁用 WebRTC。`; return; }
+          const extra = w.publicIps.filter((ip) => ip !== cur);
+          const st: CheckStatus = w.publicIps.length === 0 ? 'unknown' : extra.length ? 'risk' : 'pass';
+          const msg = w.publicIps.length === 0 ? '未返回公网候选地址（不能据此认定不存在泄漏）' : extra.length ? 'WebRTC 暴露了与 HTTP 出口不同的公网地址' : 'WebRTC 公网候选地址与出口一致';
+          out.innerHTML = `<p>${chip(st)} ${esc(msg)}</p>
+            <p class="small">本站观察到的出口：<span class="mono">${esc(cur ? maskIp(cur) : '未取得')}</span>（已脱敏）</p>
+            <div class="table-wrap compact"><table><thead><tr><th>候选类型</th><th>地址</th><th>说明</th></tr></thead><tbody>
+            ${w.candidates.map((c) => `<tr><td class="mono">${esc(c.type)}</td><td class="mono">${esc(c.kind === 'public' ? maskIp(c.address) : c.kind === 'private' ? '内网地址（不显示）' : c.address)}</td><td>${c.kind === 'mdns' ? 'mDNS 隐藏的本地地址' : c.kind === 'public' ? '公网地址（经 STUN 反射）' : c.kind === 'private' ? '局域网地址' : '其他'}</td></tr>`).join('') || '<tr><td colspan="3">未收集到候选地址</td></tr>'}
+            </tbody></table></div>`;
+        } else if (tool === 'dns') {
+          const r = await dnsCheck(cfg.dnsProbeDomain);
+          const st: CheckStatus = r.status === 'ok' ? 'pass' : r.status === 'not_configured' ? 'not_configured' : r.status === 'timeout' ? 'timeout' : 'unknown';
+          out.innerHTML = `<p>${chip(st)} ${esc(r.status === 'ok' ? `观察到 ${r.resolvers.length} 个解析器` : r.message ?? '没有结果')}</p>` +
+            (r.resolvers.length ? `<ul>${r.resolvers.map((x) => `<li class="mono">${esc(maskIp(x.ip))} · ${esc(x.country ?? '—')} · AS${esc(x.asn ?? '—')} ${esc(x.org ?? '')}</li>`).join('')}</ul><p class="small muted">解析器位置与出口不同不一定表示泄漏。</p>` : '');
+        } else if (tool === 'asn') {
+          const consent = root.querySelector<HTMLInputElement>('[data-asn-consent]')!.checked;
+          const raw = root.querySelector<HTMLInputElement>('[data-asn-input]')!.value.trim();
+          if (!consent) { out.innerHTML = `${chip('unsupported')} 请先勾选授权。`; return; }
+          let res: { status: number; data: { ok: boolean; intelligence?: IntelligenceResult; error?: { message: string } } };
+          if (raw) {
+            const v = checkPublicIp(raw);
+            if (!v.ok) { out.innerHTML = `${chip('unknown')} 无法查询：${esc(v.message)}`; return; }
+            res = await fetchJson('/api/ip/lookup', { method: 'POST', body: { ip: v.ip.normalized, consent: true }, timeoutMs: 20000 });
+          } else {
+            res = await fetchJson('/api/ip/intelligence?consent=1', { timeoutMs: 20000 });
+          }
+          const intel = res.data.intelligence;
+          if (!res.data.ok || !intel) { out.innerHTML = `${chip('unknown')} ${esc(res.data.error?.message ?? `接口返回 ${res.status}`)}`; return; }
+          const t = deriveIntelTasks(intel);
+          const rows = (['asn', 'rdap', 'geo', 'native'] as const).map((k) => [k, t[k]!] as const);
+          const names = { asn: 'ASN', rdap: 'RDAP 注册资料', geo: '定位来源', native: '注册地 / 定位对比' };
+          out.innerHTML = `<p class="small">查询对象：<span class="mono">${esc(intel.subject.mode === 'self' ? maskIp(intel.subject.ip) : intel.subject.ip)}</span></p>` +
+            rows.map(([k, s]) => `<div style="border-top:1px solid var(--line);padding:10px 0"><b>${names[k]}</b> ${chip(s.status)}<div>${esc(s.summary)}</div>${s.details.map((d) => `<div class="small muted">· ${esc(d)}</div>`).join('')}</div>`).join('');
+        }
+      } catch (e) {
+        out.innerHTML = `${chip('unknown')} 检测失败：${esc((e as Error).message)}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '重新检测';
+      }
+    });
+  });
+</script>

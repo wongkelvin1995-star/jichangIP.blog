@@ -1,0 +1,14 @@
+---
+import SectionIndex from '../../components/SectionIndex.astro';
+---
+<SectionIndex
+  section="network-lab"
+  title="网络实验室：AI 工具、自媒体与出口一致性研究"
+  h1="网络实验室"
+  description="研究 AI 工具、自媒体平台与跨境办公场景下的网络条件：连通性、延迟、DNS、出口一致性与 IPv4/IPv6 差异，并说明 IP 信誉与实际可用性的区别。"
+  lead="同一条线路在不同服务上的表现可能完全不同。网络实验室关注真实使用场景中的网络条件，并明确区分“网络可达”“IP 信誉”与“平台规则”三件事。"
+  extra={[
+    { href: '/tools/dns-leak/', title: 'DNS 泄漏检测', text: '观察域名解析请求由哪个解析器发出，并理解为何位置不同不一定是泄漏。' },
+    { href: '/tools/webrtc/', title: 'WebRTC 泄漏检测', text: '在浏览器本地检查 WebRTC 候选地址是否与 HTTP 出口一致。' },
+  ]}
+/>

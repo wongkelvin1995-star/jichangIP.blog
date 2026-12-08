@@ -1,0 +1,44 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { isStale, KIND_LABEL } from '../../../lib/airports';
+import { collectionSchema } from '../../../lib/seo/schema';
+
+const reports = (await getCollection('reports')).sort((a, b) => (b.data.testDate ?? '').localeCompare(a.data.testDate ?? ''));
+const description = '站长实际采集的机场测试记录：出口 IP 样本、节点延迟快照与分地区测速，标注测试时间、工具、节点与 ASN，品牌方提供的数据不计入。';
+---
+<Base title="站长实测记录：机场出口 IP 样本与节点测试" description={description} path="/airport-ip/reports/" noindex={reports.length === 0}
+  crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 档案', href: '/airport-ip/' }, { name: '站长实测记录', href: '/airport-ip/reports/' }]}
+  schema={[collectionSchema({ name: '站长实测记录', description, path: '/airport-ip/reports/', items: reports.map((r) => ({ name: r.data.title, href: `/airport-ip/reports/${r.data.slug}/` })) })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Evidence Archive</div>
+      <h1>站长实测记录</h1>
+      <p class="lead">这里只收录站长实际测试得到的记录。品牌方提供的测速与解锁检测属于官方声明，只在品牌档案中展示，不计入本站样本。</p>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container">
+      {reports.length === 0 ? <p class="notice warn">暂无实测记录。</p> : (
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>测试时间</th><th>品牌</th><th>类型</th><th>节点 / 范围</th><th>ASN</th><th>记录</th></tr></thead>
+            <tbody>
+              {reports.map((r) => (
+                <tr>
+                  <td class="mono">{r.data.testDate ?? '未记录'}{isStale(r.data.testDate) && <span class="tag warn">已过期</span>}</td>
+                  <td><a href={`/airport-ip/${r.data.brandSlug}/`}>{r.data.brandName}</a></td>
+                  <td>{KIND_LABEL[r.data.kind]}</td>
+                  <td>{r.data.node ?? '多节点'}</td>
+                  <td class="mono">{r.data.asn ?? '—'}</td>
+                  <td><a href={`/airport-ip/reports/${r.data.slug}/`}>查看</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p class="small muted" style="margin-top:12px">原始测试截图尚未导入。导入方法见项目文档 docs/AIRPORT-DATA-SCHEMA.md。</p>
+    </div>
+  </section>
+</Base>

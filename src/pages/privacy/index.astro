@@ -1,0 +1,42 @@
+---
+import SimplePage from '../../layouts/SimplePage.astro';
+import { CLIENT_CONFIG } from '../../data/site';
+---
+<SimplePage title="隐私政策：IP 检测数据如何处理" h1="隐私政策" path="/privacy/" kicker="Privacy"
+  description="机场 IP 隐私政策：检测时处理哪些数据、哪些会发送给第三方、本站如何避免保存完整 IP、缓存与日志策略、浏览器本地检测范围以及你的选择。"
+  updated="2026-12-07">
+  <h2>检测由你启动</h2>
+  <p>本站页面加载时不会自动执行检测。只有在你点击“开始检测”或“查询”后，才会发起检测请求。</p>
+
+  <h2>处理哪些数据</h2>
+  <ul>
+    <li><b>出口 IP 地址</b>：服务器在连接层看到的地址，用于展示与查询；</li>
+    <li><b>Cloudflare 边缘信息</b>：ASN、国家 / 地区、边缘节点；</li>
+    <li><b>浏览器本地信息</b>：语言、时区、WebRTC 候选地址、基础功能可用性——这些在你的浏览器中计算，不上传本站；</li>
+    <li><b>延迟样本</b>：浏览器到本站的往返时间，只在页面中展示。</li>
+  </ul>
+  <p>本站不采集与检测无关的硬件指纹信息，不使用广告追踪 Cookie。</p>
+
+  <h2>第三方数据源</h2>
+  <p>当你勾选同意后，被检测的 IP 会由本站服务器发送给已配置的数据源（如 AbuseIPDB、IPinfo、MaxMind、区域互联网注册机构的 RDAP 服务、Cloudflare DNS over HTTPS）以获取公开情报。这些服务按各自的隐私政策处理请求。未勾选时，本站不会把你的 IP 发送给任何信誉数据库。</p>
+  <p>勾选同意后，你的浏览器还会直接请求以下公开资源以测试连通性（不携带 Cookie、不读取内容）：{CLIENT_CONFIG.connectivity.map((c) => c.name).join('、')}。WebRTC 检测会连接 STUN 服务器 <code>{CLIENT_CONFIG.stunUrl}</code>，该服务器会看到这次连接。</p>
+
+  <h2>本站如何保存数据</h2>
+  <ul>
+    <li><b>不建立检测历史</b>：不把检测结果与身份或账号关联保存；</li>
+    <li><b>禁止共享缓存</b>：返回访客 IP 的接口使用 <code>Cache-Control: private, no-store</code>；</li>
+    <li><b>情报缓存</b>：为减少第三方调用，公开情报可能在边缘缓存最多 30 分钟，缓存键为加盐哈希，缓存内容不含明文 IP；</li>
+    <li><b>限流</b>：使用加盐哈希作为计数键，仅在内存中短暂保留；</li>
+    <li><b>日志</b>：如需记录错误，地址会被脱敏（仅保留前缀）。</li>
+  </ul>
+  <p>本站托管在 Cloudflare，Cloudflare 作为基础设施提供方可能按其政策处理访问日志。</p>
+
+  <h2>导出报告</h2>
+  <p>导出的文字、JSON、PNG、PDF 报告在你的浏览器中生成，默认隐藏完整 IP；只有当你主动勾选时才会包含完整地址。</p>
+
+  <h2>手动查询</h2>
+  <p>手动查询的目标地址通过 POST 请求体提交，不出现在网址中。查询结果不会生成可被搜索引擎收录的页面。</p>
+
+  <h2>联系</h2>
+  <p>对隐私处理有疑问，请通过 <a href="/contact/">联系页面</a> 与我们沟通。</p>
+</SimplePage>

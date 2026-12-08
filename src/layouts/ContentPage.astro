@@ -1,0 +1,76 @@
+---
+/** 文章 / 知识页通用布局：页头元信息、目录、正文、数据来源、相关链接 */
+import Base from './Base.astro';
+import { SITE } from '../data/site';
+import type { Crumb } from '../lib/seo/schema';
+
+interface Props {
+  title: string;
+  h1: string;
+  description: string;
+  path: string;
+  crumbs: Crumb[];
+  published: Date;
+  updated: Date;
+  headings: { depth: number; slug: string; text: string }[];
+  sources: { name: string; url: string }[];
+  related: { href: string; label: string }[];
+  tools?: { href: string; label: string }[];
+  summary?: string;
+  category?: string;
+  schema?: object[];
+}
+const p = Astro.props;
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const toc = p.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+<Base title={p.title} description={p.description} path={p.path} crumbs={p.crumbs} ogType="article" published={p.published} updated={p.updated} schema={p.schema}>
+  <header class="page-hero">
+    <div class="container">
+      {p.category && <div class="kicker">{p.category}</div>}
+      <h1>{p.h1}</h1>
+      {p.summary && <p class="lead">{p.summary}</p>}
+      <div class="meta">
+        <span>作者：<a href="/author/kevin/" rel="author">{SITE.editor}</a></span>
+        <span>发布：<time datetime={fmt(p.published)}>{fmt(p.published)}</time></span>
+        <span>更新：<time datetime={fmt(p.updated)}>{fmt(p.updated)}</time></span>
+        <span><a href="/editorial-policy/">编辑政策与纠错</a></span>
+      </div>
+    </div>
+  </header>
+  <div class="container article-layout">
+    <article class="prose">
+      <slot name="before" />
+      <slot />
+      <section aria-labelledby="sources-h">
+        <h2 id="sources-h">数据来源</h2>
+        <ol class="source-list">
+          {p.sources.map((s) => <li><a href={s.url} rel="noopener nofollow" target="_blank">{s.name}</a></li>)}
+        </ol>
+        <p class="small muted">外部资料以其官方页面实际内容为准。发现错误请通过 <a href="/contact/">联系页面</a> 反馈。</p>
+      </section>
+      {p.related.length > 0 && (
+        <section aria-labelledby="related-h">
+          <h2 id="related-h">相关阅读</h2>
+          <ul>{p.related.map((r) => <li><a href={r.href}>{r.label}</a></li>)}</ul>
+        </section>
+      )}
+    </article>
+    <aside class="article-aside">
+      <div class="sticky">
+        {toc.length > 0 && (
+          <nav class="card toc" aria-label="文章目录">
+            <p style="font-weight:700;margin-bottom:8px">目录</p>
+            <ol>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </nav>
+        )}
+        {p.tools && p.tools.length > 0 && (
+          <div class="card">
+            <p style="font-weight:700;margin-bottom:8px">对应工具</p>
+            <ul style="padding-left:1.1em;margin:0;font-size:14px">{p.tools.map((t) => <li><a href={t.href}>{t.label}</a></li>)}</ul>
+          </div>
+        )}
+      </div>
+    </aside>
+  </div>
+</Base>

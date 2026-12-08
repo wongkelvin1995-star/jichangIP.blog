@@ -1,0 +1,62 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { eligibility } from '../../../lib/airports';
+import { collectionSchema } from '../../../lib/seo/schema';
+
+const brands = (await getCollection('airports')).sort((a, b) => a.data.listOrder - b.data.listOrder);
+const reports = await getCollection('reports');
+const rows = brands.map((b) => {
+  const samples = reports.filter((r) => r.data.brandSlug === b.data.slug && r.data.kind === 'exit-ip-sample');
+  return { b, samples, el: eligibility(b, reports) };
+});
+const description = '机场出口 IP 对比表：按品牌并列官方声明的线路与地区、站长实测出口样本数量、ASN、出口地区与测试日期，区分资料收录顺序与检测排名。';
+---
+<Base title="机场出口 IP 对比表：样本、ASN 与测试日期" description={description} path="/airport-ip/compare/"
+  crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 档案', href: '/airport-ip/' }, { name: '出口 IP 对比表', href: '/airport-ip/compare/' }]}
+  schema={[collectionSchema({ name: '机场出口 IP 对比表', description, path: '/airport-ip/compare/', items: brands.map((b) => ({ name: b.data.name, href: `/airport-ip/${b.data.slug}/` })) })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Global Exit IP Observatory</div>
+      <h1>机场出口 IP 对比表</h1>
+      <p class="lead">把“品牌说了什么”和“我们测到了什么”并排放在一起。表格按资料收录顺序排列，不是排名；带“官方”字样的列均未经本站核实。</p>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container">
+      <div class="table-wrap">
+        <table style="min-width:960px">
+          <thead><tr><th>#</th><th>品牌</th><th>节点地区（官方）</th><th>IP 类型声明（官方）</th><th>出口样本</th><th>样本地区 / ASN（实测）</th><th>实测日期</th><th>排名资格</th></tr></thead>
+          <tbody>
+            {rows.map(({ b, samples, el }) => (
+              <tr>
+                <td class="mono">{String(b.data.listOrder).padStart(2, '0')}</td>
+                <td><a href={`/airport-ip/${b.data.slug}/`}>{b.data.name}</a></td>
+                <td>{b.data.regions ?? '—'}</td>
+                <td>{b.data.brandIpClaim ? <span class="tag warn">待核实</span> : '—'} {b.data.brandIpClaim && <small>{b.data.brandIpClaim.slice(0, 40)}</small>}</td>
+                <td class="mono">{samples.length}</td>
+                <td>{samples.length ? samples.map((s) => <div><small>{s.data.exitRegion} · <span class="mono">{s.data.asn}</span></small></div>) : <span class="muted">未检测</span>}</td>
+                <td class="mono"><small>{b.data.testDates.join('；') || '—'}</small></td>
+                <td>{el.eligible ? <span class="tag brand">✓ 满足</span> : <span class="tag">✕ 样本不足</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-12" style="margin-top:28px">
+        <div class="span-6 card">
+          <h2 style="font-size:20px">如何阅读这张表</h2>
+          <ul>
+            <li>“官方”列来自品牌资料，“实测”列来自站长测试记录。</li>
+            <li>同一 ASN 出现在多个品牌（例如同一托管商）很常见，不代表线路相同。</li>
+            <li>样本数量越少，结论越不具代表性。</li>
+          </ul>
+        </div>
+        <div class="span-6 card">
+          <h2 style="font-size:20px">展示顺序说明</h2>
+          <p>资料收录顺序、商业推广位置、基于检测结果的排名是三件不同的事。本站目前没有品牌满足排名条件，因此不发布检测排名。详见 <a href="/methodology/">方法说明</a> 与 <a href="/disclosure/">商业披露</a>。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

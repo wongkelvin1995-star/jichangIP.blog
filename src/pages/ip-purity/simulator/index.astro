@@ -1,0 +1,31 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Simulator from '../../../components/simulator/Simulator.astro';
+import { webAppSchema } from '../../../lib/seo/schema';
+
+const title = 'IP 信誉评分模拟实验室：观察风险信号如何影响分数';
+const description = '交互式 IP 信誉评分模拟器：选择滥用记录、代理标记、网络类型、黑名单命中与数据源覆盖率，实时查看评分、扣分原因与可能区间。全部为模拟数据。';
+---
+<Base title={title} description={description} path="/ip-purity/simulator/" crumbs={[{ name: '首页', href: '/' }, { name: 'IP 纯净度', href: '/ip-purity/' }, { name: '模拟实验室', href: '/ip-purity/simulator/' }]}
+  schema={[webAppSchema({ name: 'IP 信誉评分模拟实验室', description, path: '/ip-purity/simulator/' })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Simulation Lab · 模拟数据</div>
+      <h1>IP 信誉评分模拟实验室</h1>
+      <p class="lead">用假设条件演示评分模型如何工作：哪些信号扣分、扣多少、数据缺失时为什么不能给出确定分数。示例地址全部来自 IANA 文档保留地址段，不对应任何真实网络。</p>
+    </div>
+  </header>
+  <Simulator />
+  <section class="section" style="border-top:1px solid var(--line)">
+    <div class="container prose">
+      <h2 style="border:none;margin-top:0;padding:0">模拟器能帮你理解什么</h2>
+      <ul>
+        <li><b>覆盖率的作用</b>：取消勾选“滥用信誉库”，覆盖率降到 65%，评分会从数字变成“数据不足”。</li>
+        <li><b>分组封顶</b>：同时勾选 Tor、VPN、代理，扣分不会无限叠加，匿名网络维度最多扣 30 分。</li>
+        <li><b>暂定区间</b>：取消勾选“VPN / 代理分类”，评分变为暂定，并显示未覆盖信号可能造成的最低分。</li>
+      </ul>
+      <h2>模拟结果的使用限制</h2>
+      <p>模拟结果只用于理解模型，不会写入机场档案、推荐或任何品牌报告；导出的示例报告会带有“模拟数据，非真实检测”标识。评分模型本身也是未经实测校准的研究设定。方法细节见 <a href="/methodology/">数据方法</a>。</p>
+    </div>
+  </section>
+</Base>

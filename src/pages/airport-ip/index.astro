@@ -1,0 +1,81 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { eligibility, RULES, VERIFICATION_LABEL } from '../../lib/airports';
+import { collectionSchema } from '../../lib/seo/schema';
+
+const brands = (await getCollection('airports')).sort((a, b) => a.data.listOrder - b.data.listOrder);
+const reports = await getCollection('reports');
+const rows = brands.map((b) => ({ b, el: eligibility(b, reports) }));
+const ranked = rows.filter((r) => r.el.eligible);
+const totalSamples = reports.filter((r) => r.data.kind === 'exit-ip-sample').length;
+const description = '机场 IP 研究档案：按品牌整理机场出口 IP 样本、ASN、测试日期与官方资料，区分编辑实测与官方声明，公开推荐规则与商业关系，样本不足的品牌不参与排名。';
+---
+<Base title="机场 IP 研究档案：出口 IP 样本与资料核实状态" description={description} path="/airport-ip/" crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 档案', href: '/airport-ip/' }]} schema={[collectionSchema({ name: '机场 IP 研究档案', description, path: '/airport-ip/', items: brands.map((b) => ({ name: `${b.data.name} 机场 IP 档案`, href: `/airport-ip/${b.data.slug}/` })) })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">Airport IP Evidence Archive</div>
+      <h1>机场 IP 研究档案</h1>
+      <p class="lead">机场 IP 不是一个品牌标签，而是一组随节点、时间变化的出口地址。本栏目按品牌整理站长实际采集的出口样本，并把官方套餐资料与实测记录分开管理。</p>
+      <div class="stat-row">
+        <div class="stat"><b>{brands.length}</b><span>已收录品牌资料</span></div>
+        <div class="stat"><b>{totalSamples}</b><span>出口 IP 样本（站长实测）</span></div>
+        <div class="stat"><b>{reports.length}</b><span>站长实测记录</span></div>
+        <div class="stat"><b>{ranked.length}</b><span>满足排名条件的品牌</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container grid-12">
+      <div class="span-7">
+        <h2>高质量出口 IP 推荐规则</h2>
+        <p>只有拥有足够可核查资料的品牌才会进入基于检测结果的推荐与排名。当前规则（编辑规则 V1.0）：</p>
+        <ul>
+          <li>至少 {RULES.minExitSamples} 个可区分的出口 IP 样本；</li>
+          <li>至少覆盖 {RULES.minTestDates} 个不同检测日期；</li>
+          <li>每个样本的评分数据源与测试范围可核查；</li>
+          <li>公开样本数量、测试时间与商业关系；</li>
+          <li>超过 {RULES.staleDays} 天的样本视为过期，降级展示，不计入资格。</li>
+        </ul>
+        <p>某个节点的一次高分测试不能代表品牌所有节点；品牌资料已核实，也不代表该品牌所有 IP 都已完成检测。</p>
+      </div>
+      <div class="span-5">
+        <div class="card">
+          <h3>当前排名状态</h3>
+          {ranked.length === 0 ? (
+            <p>截至本次资料更新，<b>没有品牌满足排名条件</b>。现有出口样本均未记录 IP 信誉评分来源，且没有品牌拥有 {RULES.minExitSamples} 个以上样本，因此本站暂不发布基于检测结果的排名。</p>
+          ) : (
+            <ol>{ranked.map((r) => <li><a href={`/airport-ip/${r.b.data.slug}/`}>{r.b.data.name}</a></li>)}</ol>
+          )}
+          <p class="small muted" style="margin:0">下方列表按“资料收录顺序”排列，不代表检测排名或推荐程度。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="border:none">
+    <div class="container">
+      <div class="section-head"><h2>品牌档案（按资料收录顺序）</h2><a href="/airport-ip/compare/">查看对比表 →</a></div>
+      <div class="cards">
+        {rows.map(({ b, el }) => (
+          <a class="card card-link brand-card" href={`/airport-ip/${b.data.slug}/`}>
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+              <h3 style="font-size:19px;margin:0">{b.data.name}{b.data.englishName && <small class="muted" style="font-weight:400"> {b.data.englishName}</small>}</h3>
+              <span class="module-no">#{String(b.data.listOrder).padStart(2, '0')}</span>
+            </div>
+            <p style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">
+              <span class="tag">{VERIFICATION_LABEL[b.data.profileStatus]}</span>
+              <span class={`tag ${b.data.ipSampleCount ? 'brand' : 'warn'}`}>{b.data.ipSampleCount ? `出口样本 ${b.data.ipSampleCount}` : 'IP 待检测'}</span>
+              {!el.eligible && <span class="tag">样本不足，不参与排名</span>}
+            </p>
+            <div class="row"><span>节点地区</span><span>{b.data.regions ?? '—'}</span></div>
+            <div class="row"><span>线路（官方）</span><span>{b.data.lineType ?? '见档案'}</span></div>
+            <div class="row"><span>实测日期</span><span>{b.data.testDates.length ? b.data.testDates.join('；') : '暂无'}</span></div>
+            <span class="more">查看档案 →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

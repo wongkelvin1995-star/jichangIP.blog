@@ -1,0 +1,192 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../data/site';
+import { contactPageSchema, personSchema } from '../../lib/seo/schema';
+
+const email = SITE.contactEmail ?? '';
+const mailto = `mailto:${email}`;
+const updated = '2026-12-08';
+const title = '联系我们｜机场 IP 检测反馈与品牌合作 - 机场 IP';
+const description = '联系机场IP博客作者凯文，提交机场IP检测资料、IP纯净度检测结果、品牌资料、内容纠错及商业合作咨询。';
+
+const SERVICES = [
+  { no: '01', t: '读者交流与使用反馈', d: ['欢迎读者分享机场使用体验、出口IP质量、IP纯净度、网络连接及不同网络使用场景方面的问题与建议。'] },
+  { no: '02', t: 'IP检测资料提交', d: ['欢迎提交IPPURE、IP纯净度检测、ASN查询、出口地区、IP类型及其他相关检测资料。', '提交的资料将在完成必要核查后，视情况用于本站相关研究内容，并明确注明资料来源。'] },
+  { no: '03', t: '内容纠错与资料更新', d: ['如果读者发现本站文章、机场品牌资料、套餐价格、节点数量、网络线路及IP知识内容存在错误，欢迎通过邮件提供页面地址及相关证明资料。'] },
+  { no: '04', t: '机场品牌资料提交', d: ['欢迎机场服务商提供真实的品牌介绍、套餐资料、节点覆盖、线路类型、出口IP属性及相关检测资料。', '资料提交不代表自动获得本站推荐或排名。'] },
+  { no: '05', t: '商业合作与品牌推广', d: ['本站接受机场品牌推广、IP检测工具介绍、网络相关产品介绍、内容合作及其他符合本站主题的商业合作咨询。', '涉及商业合作的内容按照本站商业合作披露规则进行说明，不会将付费合作伪装成独立检测结论。'] },
+  { no: '06', t: '网站功能与体验建议', d: ['欢迎读者针对本站IP检测器、机场推荐列表、数据展示、移动端体验、文章内容及其他网站功能提出建议。'] },
+];
+
+const CHECKLIST = ['机场品牌名称', '测试日期及具体时间', '测试工具名称及版本', '节点名称或地区', '出口IP所属地区', 'ASN及网络运营商', 'IP纯净度检测结果', '原生IP或独享IP的相关判断依据', '检测截图', '其他需要补充的说明'];
+
+const TEMPLATE = `邮件主题：机场IP检测反馈 / 品牌资料提交 / 商业合作
+
+凯文您好：
+
+机场品牌名称：
+联系事项：
+相关页面地址：
+检测时间：
+问题或建议说明：
+相关附件：
+
+感谢您的阅读与处理。`;
+const templateMailto = `${mailto}?subject=${encodeURIComponent('机场IP检测反馈')}&body=${encodeURIComponent(TEMPLATE.split('\n').slice(2).join('\n'))}`;
+
+const FAQ = [
+  { q: '如何联系机场 IP 博客的作者？', a: `本站作者为凯文，公开联系邮箱为 ${email}。` },
+  { q: '可以提交机场IP纯净度检测结果吗？', a: '可以，欢迎读者提供检测时间、检测工具、机场品牌、节点地区及相关检测截图。' },
+  { q: '机场服务商可以申请品牌资料收录吗？', a: '可以通过公开邮箱提交真实品牌资料，是否收录及推荐将依据本站相关规则决定。' },
+  { q: '本站是否接受商业推广合作？', a: '本站接受符合网站主题的商业合作咨询，涉及推广关系的内容将进行相应披露。' },
+  { q: '发现机场资料存在错误怎么办？', a: '可以通过邮件提供相关页面地址、错误内容及可核查的资料依据。' },
+  { q: '本站是否提供机场账户售后服务？', a: '本站主要提供机场IP知识、检测资料与品牌信息分享。具体账户、支付及套餐售后问题，应联系对应机场服务商的客服渠道。' },
+];
+const faqSchema = {
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<Base title={title} description={description} path="/contact/"
+  crumbs={[{ name: '首页', href: '/' }, { name: '联系我们', href: '/contact/' }]}
+  schema={[contactPageSchema({ name: '联系我们｜机场 IP 读者交流与资料反馈中心', description, path: '/contact/' }), personSchema(), faqSchema]}
+  updated={new Date(`${updated}T00:00:00Z`)}>
+  <div class="contact-page">
+    <header class="contact-hero">
+      <div class="container">
+        <div class="kicker">CONTACT &amp; EDITORIAL SUPPORT</div>
+        <h1>联系我们｜机场 IP 读者交流与资料反馈中心</h1>
+        <p>欢迎访问机场 IP（Airport IP）。本站专注于机场 IP 质量、IP 纯净度、原生 IP、独享 IP、出口网络环境及相关检测工具的知识分享与研究。</p>
+        <p>如果您在阅读本站文章、使用 IP 检测工具或参考机场推荐资料时遇到任何疑问，欢迎通过电子邮件与本站作者联系，共同完善机场 IP 相关资料，为更多读者提供具有参考价值的网络知识与选购信息。</p>
+        <div class="meta"><span>负责编辑：<a href="/author/kevin/">凯文</a></span><span>最后更新：<time datetime={updated}>{updated}</time></span></div>
+      </div>
+    </header>
+
+    <div class="container contact-stack">
+      <!-- 作者 + 联系邮箱 -->
+      <div class="contact-duo">
+        <section class="c-card" aria-labelledby="author-h">
+          <h2 id="author-h">关于本站作者 · 凯文 Kelvin</h2>
+          <div class="c-author">
+            <div class="c-avatar" role="img" aria-label="作者字母标识 K（非真人照片）">K</div>
+            <dl class="c-info">
+              <div><dt>作者</dt><dd><a href="/author/kevin/">凯文 Kelvin</a></dd></div>
+              <div><dt>职务</dt><dd>创办人及负责编辑</dd></div>
+              <div><dt>研究方向</dt><dd>机场IP、IP纯净度、原生IP、独享IP、出口网络质量</dd></div>
+              <div><dt>联系邮箱</dt><dd><a href={mailto} class="c-email-inline">{email}</a></dd></div>
+            </dl>
+          </div>
+          <p>我是凯文，机场 IP（Airport IP）博客的创办人及负责编辑。</p>
+          <p>创建本站的主要目的，是希望通过机场 IP 知识分享、IP 纯净度检测、出口 IP 资料整理以及不同网络环境的分析，帮助读者更好地认识机场 IP，并了解不同类型的 IP 对日常网络访问、AI工具、海外影音及跨境办公等使用场景可能产生的影响。</p>
+          <p>本站重视资料来源、检测条件、测试时间及数据透明度，也欢迎读者提供真实的使用反馈，共同完善网站内容。</p>
+        </section>
+
+        <section class="c-card c-mail" aria-labelledby="mail-h" data-copy-root>
+          <div class="c-label">Official Email</div>
+          <h2 id="mail-h">官方联系邮箱</h2>
+          <p class="c-email"><a href={mailto}>{email}</a></p>
+          <p>如果您有任何关于机场 IP、IP纯净度检测、机场资料、网站内容或商业合作方面的问题，欢迎通过电子邮件与本站作者凯文联系。</p>
+          <div class="btn-row">
+            <a class="btn" href={mailto}>发送电子邮件</a>
+            <button type="button" class="btn secondary" data-copy={email}>复制邮箱地址</button>
+          </div>
+          <p class="c-feedback" role="status" aria-live="polite" data-copy-status></p>
+          <p class="small muted">请勿相信任何自称代表本站、但使用其他邮箱或社交账号的联系方式。</p>
+        </section>
+      </div>
+
+      <!-- 六大联系业务 -->
+      <section aria-labelledby="svc-h">
+        <h2 id="svc-h">可以联系本站的事项</h2>
+        <div class="c-bento">
+          {SERVICES.map((s) => (
+            <article class="c-card c-svc">
+              <h3><span class="c-no">{s.no}</span> · {s.t}</h3>
+              {s.d.map((x) => <p>{x}</p>)}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <!-- 提交指南 + 邮件模板 -->
+      <div class="contact-duo">
+        <section class="c-card" aria-labelledby="guide-h">
+          <h2 id="guide-h">如何向本站提交机场 IP 检测资料？</h2>
+          <p>为了提高检测资料的参考价值，建议读者在发送邮件时提供以下信息：</p>
+          <ol class="c-check">{CHECKLIST.map((c) => <li>{c}</li>)}</ol>
+          <p>检测截图应保留原有检测结果及来源信息，但建议遮盖不必要的个人信息、完整IP地址及其他敏感资料。</p>
+          <p class="c-note">读者提交的数据会标注为<b>用户提交资料</b>，不会作为本站实测结果发布。</p>
+        </section>
+
+        <section class="c-card" aria-labelledby="tpl-h" data-copy-root>
+          <h2 id="tpl-h">快速联系本站</h2>
+          <p>复制下方邮件模板，填写后发送至 {email}：</p>
+          <pre class="c-template" id="mail-template">{TEMPLATE}</pre>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" data-copy-target="mail-template">复制邮件模板</button>
+            <a class="btn" href={templateMailto}>发送邮件</a>
+          </div>
+          <p class="c-feedback" role="status" aria-live="polite" data-copy-status></p>
+          <p class="small muted">本站不设在线留言表单，所有联系均通过电子邮件进行。</p>
+        </section>
+      </div>
+
+      <!-- 隐私 -->
+      <section class="c-card c-privacy" aria-labelledby="privacy-h">
+        <h2 id="privacy-h">隐私保护与资料处理说明</h2>
+        <p>本站重视读者的个人隐私及资料安全。在联系本站或提交检测资料时，请勿发送机场账户密码、订阅链接、支付账户信息、验证码、身份证件及其他敏感个人资料。</p>
+        <p>对于涉及资料纠错、检测样本及品牌异议的内容，本站将根据现有编辑政策进行核查与处理。未经必要处理，本站不会公开读者的私人联系方式及敏感资料。</p>
+        <p class="c-links">相关页面：<a href="/editorial-policy/">编辑政策</a><a href="/privacy/">隐私政策</a><a href="/disclosure/">商业合作披露</a><a href="/author/kevin/">编辑介绍</a></p>
+      </section>
+
+      <!-- FAQ -->
+      <section aria-labelledby="cfaq-h">
+        <h2 id="cfaq-h">联系我们常见问题</h2>
+        <div class="c-faq">
+          {FAQ.map((f, i) => (
+            <details class="c-card c-faq-item" open={i < 2}>
+              <summary><h3>{`Q${i + 1}：${f.q}`}</h3></summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  // 复制邮箱 / 邮件模板：调用 Clipboard API，失败时退回到选中文本的方式
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+  document.querySelectorAll<HTMLElement>('[data-copy-root]').forEach((root) => {
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    root.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-copy], [data-copy-target]');
+      if (!btn) return;
+      const targetId = btn.dataset.copyTarget;
+      const text = targetId ? document.getElementById(targetId)?.textContent ?? '' : btn.dataset.copy ?? '';
+      const ok = text ? await copyText(text) : false;
+      if (status) {
+        status.textContent = ok ? (targetId ? '邮件模板已复制，可粘贴到邮件正文。' : `邮箱地址已复制：${text}`) : '复制失败，请手动选择文字复制。';
+        status.dataset.state = ok ? 'ok' : 'error';
+      }
+    });
+  });
+</script>

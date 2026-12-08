@@ -1,0 +1,150 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { eligibility, RULES } from '../../lib/airports';
+import { annualMonthly, dimensionEvidence, EVIDENCE_LABEL, EXPERIENCE_DIMENSIONS, fmtPrice, mergeRecommendations } from '../../lib/recommendation';
+import { collectionSchema } from '../../lib/seo/schema';
+
+const brands = (await getCollection('airports')).sort((a, b) => a.data.listOrder - b.data.listOrder);
+const reports = await getCollection('reports');
+const recs = mergeRecommendations(brands).map((r) => ({
+  ...r,
+  samples: reports.filter((x) => x.data.brandSlug === r.brand.data.slug && x.data.kind === 'exit-ip-sample'),
+  own: reports.filter((x) => x.data.brandSlug === r.brand.data.slug),
+  evidence: dimensionEvidence(r.brand, reports, r.ed),
+  eligible: eligibility(r.brand, reports).eligible,
+}));
+const REGIONS = ['香港', '台湾', '日本', '新加坡', '美国'];
+const priced = recs.filter((r) => r.ed.lowestPlan).length;
+const annual = recs.filter((r) => r.ed.annualPlan).length;
+const eligibleCount = recs.filter((r) => r.eligible).length;
+
+const title = '机场IP推荐名单：推荐依据、套餐价格对比与评分说明';
+const description = '机场 IP 推荐名单的完整依据：站长使用体验推荐顺序、最低套餐与年付折算月价对比、品牌体验评分维度与证据状态，以及与 IP 实测研究排名的区别。';
+const path = '/airport-ip-recommendation/';
+---
+<Base title={title} description={description} path={path}
+  crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 推荐', href: path }]}
+  schema={[collectionSchema({ name: '机场 IP 推荐名单', description, path, items: recs.map((r) => ({ name: `${r.ed.rank}. ${r.brand.data.name}`, href: `/airport-ip/${r.brand.data.slug}/` })) })]}>
+  <section class="section" style="padding-top:28px">
+    <div class="container">
+      <div class="kicker">Airport IP Recommendation · 推荐依据与对比</div>
+      <h1>机场 IP 推荐名单：推荐依据、价格对比与评分说明</h1>
+      <p class="lead">这份名单是编辑凯文的<b>使用体验推荐顺序</b>，按站长资料中设置的序号排列，共 {recs.length} 家。本页把推荐依据拆开展示：哪些来自站长实测，哪些只是品牌公开资料，哪些还缺少证据。</p>
+      <div class="notice" style="margin-top:16px">
+        <p>推荐顺序不是 IP 纯净度排名。进入 <b>IP 实测研究排名</b> 需要至少 {RULES.minExitSamples} 个可区分的出口 IP 样本、至少 {RULES.minTestDates} 个检测日期且数据来源可核查；目前满足条件的品牌：<b>{eligibleCount}</b> 家。官网入口为推广链接，本站可能获得佣金（<a href="/disclosure/">商业披露</a>）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cmp-title">
+    <div class="container">
+      <div class="section-head"><h2 id="cmp-title">套餐价格与资料对比</h2><span class="small muted">已确认价格 {priced} 家 · 有年付资料 {annual} 家</span></div>
+      <div class="filter-row" role="group" aria-label="按节点地区筛选" data-region-filter hidden>
+        <button type="button" class="chip" aria-pressed="true" data-region="">全部地区</button>
+        {REGIONS.map((r) => <button type="button" class="chip" aria-pressed="false" data-region={r}>{r}</button>)}
+      </div>
+      <div class="table-wrap">
+        <table class="cmp-table">
+          <thead><tr><th>排名</th><th>品牌</th><th>最低套餐（常规）</th><th>年付折算月价</th><th>线路类型</th><th>节点地区（官方）</th><th>站长实测</th></tr></thead>
+          <tbody>
+            {recs.map(({ ed, brand, samples, own }) => (
+              <tr data-regions={brand.data.regions ?? ''}>
+                <td class="mono">{String(ed.rank).padStart(2, '0')}</td>
+                <td><a href={`#b-${brand.data.slug}`}>{brand.data.name}</a></td>
+                <td>{ed.lowestPlan ? <span><b class="mono">¥{fmtPrice(ed.lowestPlan.price)}</b> / {ed.lowestPlan.period}<br /><small>{ed.lowestPlan.plan} · {ed.lowestPlan.traffic}</small></span> : '暂无价格资料'}</td>
+                <td>{annualMonthly(ed) ? <span><b class="mono">¥{annualMonthly(ed)}</b><br /><small>{ed.annualPlan!.plan} · 年付 ¥{fmtPrice(ed.annualPlan!.annualTotal)}</small></span> : '暂无年付资料'}</td>
+                <td><small>{brand.data.lineType ?? '—'}</small></td>
+                <td><small>{brand.data.regions ?? '—'}</small></td>
+                <td><small>{own.length ? `${own.length} 条记录${samples.length ? `，含 ${samples.length} 个出口样本` : ''}` : '暂无'}</small></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:10px">价格逐字摘自站长提供的品牌资料（每条价格都可在源文件中找到原句）。年付折算月价 = 年付总价 ÷ 12，仅用于比较；促销价、常规价与优惠码价格分开列示，见下方各品牌资料。购买前请以官网实时价格为准。</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="score-title">
+    <div class="container grid-12">
+      <div class="span-5">
+        <h2 id="score-title">品牌体验评分怎么计算</h2>
+        <p>品牌体验评分与 IP 信誉评分完全分开：前者描述使用体验，后者描述出口地址在公开数据中的风险信号。品牌体验评分按以下六个维度加权：</p>
+        <div class="table-wrap compact"><table>
+          <thead><tr><th>评估项目</th><th>权重</th></tr></thead>
+          <tbody>
+            {EXPERIENCE_DIMENSIONS.map((d) => <tr><td>{d.label}</td><td class="mono">{d.weight}%</td></tr>)}
+            <tr><td><b>总计</b></td><td class="mono"><b>100%</b></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="span-7">
+        <h3>当前状态：待补充评分</h3>
+        <p>评分必须基于站长确认的分值或可核查的实测记录。站长提供的资料中目前没有任何维度的确认分值，因此所有品牌都显示“待补充评分”，本站不会自动生成 95、98 或 100 这样的分数。</p>
+        <p>下表只说明每个维度目前有什么证据：<span class="tag brand">有站长实测记录</span> 表示资料库中有带日期的站长测试；<span class="tag">仅有品牌资料</span> 表示只有官方声明；<span class="tag warn">资料不足</span> 表示还没有可用资料。</p>
+      </div>
+    </div>
+    <div class="container" style="margin-top:20px">
+      <div class="table-wrap">
+        <table class="evidence-table">
+          <thead><tr><th>品牌</th>{EXPERIENCE_DIMENSIONS.map((d) => <th>{d.label}<br /><small class="mono">{d.weight}%</small></th>)}<th>评分</th></tr></thead>
+          <tbody>
+            {recs.map(({ ed, brand, evidence }) => (
+              <tr>
+                <td><span class="mono">{String(ed.rank).padStart(2, '0')}</span> {brand.data.name}</td>
+                {evidence.map((e) => <td><span class={`tag ${e.level === 'tested' ? 'brand' : e.level === 'none' ? 'warn' : ''}`} title={e.detail}>{EVIDENCE_LABEL[e.level]}</span></td>)}
+                <td><span class="tag">待补充评分</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="brands-title" style="border:none">
+    <div class="container">
+      <h2 id="brands-title">逐个品牌的推荐依据</h2>
+      <div class="basis-list">
+        {recs.map(({ ed, brand, samples, evidence }) => (
+          <section class="card basis-card" id={`b-${brand.data.slug}`} data-regions={brand.data.regions ?? ''} aria-labelledby={`bh-${brand.data.slug}`}>
+            <h3 id={`bh-${brand.data.slug}`}><span class="mono">{String(ed.rank).padStart(2, '0')}</span> {brand.data.name}</h3>
+            {ed.positioning && <p><b>品牌定位（官方资料）：</b>{ed.positioning}</p>}
+            {ed.reasons.length > 0 && <p><b>推荐理由：</b>{ed.reasons.join('；')}。</p>}
+            <p><b>价格：</b>
+              {ed.lowestPlan ? `常规最低 ¥${fmtPrice(ed.lowestPlan.price)} / ${ed.lowestPlan.period}（${ed.lowestPlan.plan}，${ed.lowestPlan.traffic}）` : '暂无价格资料'}；
+              {ed.annualPlan ? `年付最低 ¥${fmtPrice(ed.annualPlan.annualTotal)}（${ed.annualPlan.plan}，${ed.annualPlan.traffic}），折合 ¥${annualMonthly(ed)}/月` : '暂无年付资料'}。
+            </p>
+            {(brand.data.couponCode || ed.promoNote) && <p class="small"><b>优惠码与促销：</b>{brand.data.couponCode ? `优惠码 ${brand.data.couponCode}${brand.data.couponDiscount ? `（${brand.data.couponDiscount}）` : ''}。` : ''}{ed.promoNote ?? ''}</p>}
+            <p class="small"><b>IP 证据：</b>{samples.length ? samples.map((s) => `${s.data.testDate} ${s.data.node ?? ''} → ${s.data.exitRegion ?? '地区未记录'} ${s.data.asn ?? ''}`).join('；') : '暂无站长出口 IP 样本'}{brand.data.brandIpClaim ? `；品牌声明：${brand.data.brandIpClaim}（待核实）` : ''}</p>
+            <ul class="small evidence-list">{evidence.map((e) => <li>{e.label}：{EVIDENCE_LABEL[e.level]} — {e.detail}</li>)}</ul>
+            <div class="btn-row">
+              <a class="btn secondary" href={`/airport-ip/${brand.data.slug}/`}>机场详细档案</a>
+              {(brand.data.affiliateUrl ?? brand.data.officialUrl) && <a class="btn ghost" href={brand.data.affiliateUrl ?? brand.data.officialUrl!} rel="sponsored noopener" target="_blank">官网入口（推广链接）</a>}
+            </div>
+          </section>
+        ))}
+      </div>
+      <p class="small muted" style="margin-top:16px">想核实某个节点的出口地址？连接后打开 <a href="/ip-check/">IP 检测</a>；评分规则见 <a href="/methodology/">数据方法</a>；资料核实状态见 <a href="/airport-ip/">机场 IP 档案</a>。</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // 渐进增强：按节点地区筛选（无 JS 时显示全部内容）
+  const bar = document.querySelector<HTMLElement>('[data-region-filter]');
+  if (bar) {
+    bar.hidden = false;
+    const apply = (region: string) => {
+      document.querySelectorAll<HTMLElement>('[data-regions]').forEach((el) => {
+        el.hidden = !!region && !(el.dataset.regions ?? '').includes(region);
+      });
+      bar.querySelectorAll<HTMLButtonElement>('[data-region]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.region === region)));
+    };
+    bar.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-region]');
+      if (b) apply(b.dataset.region ?? '');
+    });
+  }
+</script>

@@ -1,0 +1,47 @@
+---
+/** knowledge / network-lab / tools 栏目首页 */
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { collectionSchema } from '../lib/seo/schema';
+
+interface Props {
+  section: 'knowledge' | 'network-lab' | 'tools';
+  title: string;
+  h1: string;
+  description: string;
+  lead: string;
+  extra?: { href: string; title: string; text: string }[];
+}
+const { section, title, h1, description, lead, extra = [] } = Astro.props;
+const entries = (await getCollection('guides', (e) => e.data.section === section)).sort((a, b) => a.data.order - b.data.order);
+const items = [
+  ...extra.map((x) => ({ href: x.href, title: x.title, text: x.text, keywords: [] as string[] })),
+  ...entries.map((e) => ({ href: `/${section}/${e.data.slug}/`, title: e.data.h1, text: e.data.description, keywords: e.data.keywords })),
+];
+const path = `/${section}/`;
+const name = { knowledge: '网络知识百科', 'network-lab': '网络实验室', tools: '工具' }[section];
+---
+<Base title={title} description={description} path={path} crumbs={[{ name: '首页', href: '/' }, { name, href: path }]} schema={[collectionSchema({ name: h1, description, path, items: items.map((i) => ({ name: i.title, href: i.href })) })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">{name}</div>
+      <h1>{h1}</h1>
+      <p class="lead">{lead}</p>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container">
+      <div class="cards">
+        {items.map((it) => (
+          <a class="card card-link" href={it.href}>
+            <h2 style="font-size:20px">{it.title}</h2>
+            <p class="muted" style="font-size:15px">{it.text}</p>
+            {it.keywords.length > 0 && <p style="display:flex;gap:6px;flex-wrap:wrap">{it.keywords.map((k) => <span class="tag">{k}</span>)}</p>}
+            <span class="more">阅读 →</span>
+          </a>
+        ))}
+      </div>
+      <slot />
+    </div>
+  </section>
+</Base>

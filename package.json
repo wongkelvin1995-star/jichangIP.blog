@@ -1,0 +1,39 @@
+{
+  "name": "jichangip-blog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "机场 IP（Airport IP）— 机场 IP 检测、出口 IP 质量与原生 IP 知识研究中心",
+  "type": "module",
+  "scripts": {
+    "import:airports": "node scripts/import-airports.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler pages dev dist --port 8788",
+    "check": "astro check && tsc -p tsconfig.functions.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "audit:seo": "node scripts/seo-audit.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
+    "qa": "npm run check && npm run lint && npm run test && npm run build && npm run audit:seo"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261201.1": true
+  }
+}

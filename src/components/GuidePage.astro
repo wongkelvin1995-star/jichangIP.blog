@@ -1,0 +1,37 @@
+---
+/** 渲染 guides 集合中的一篇（knowledge / network-lab / tools 共用） */
+import { render, type CollectionEntry } from 'astro:content';
+import ContentPage from '../layouts/ContentPage.astro';
+import ToolWidget from './network-checks/ToolWidget.astro';
+import { articleSchema, webAppSchema } from '../lib/seo/schema';
+import { labelFor } from '../lib/seo/paths';
+
+interface Props {
+  entry: CollectionEntry<'guides'>;
+}
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const d = entry.data;
+const sectionName = { knowledge: '网络知识百科', 'network-lab': '网络实验室', tools: '工具' }[d.section];
+const path = `/${d.section}/${d.slug}/`;
+const schema: object[] = [articleSchema({ title: d.title, description: d.description, path, published: d.published, updated: d.updated, type: 'Article' })];
+if (d.tool !== 'none') schema.push(webAppSchema({ name: d.h1, description: d.description, path }));
+---
+<ContentPage
+  title={d.title}
+  h1={d.h1}
+  description={d.description}
+  path={path}
+  crumbs={[{ name: '首页', href: '/' }, { name: sectionName, href: `/${d.section}/` }, { name: labelFor(path, d.h1), href: path }]}
+  published={d.published}
+  updated={d.updated}
+  headings={headings}
+  sources={d.sources}
+  related={d.related.map((r) => ({ href: r, label: labelFor(r) }))}
+  tools={[{ href: '/ip-check/', label: 'IP 检测工具' }, { href: '/methodology/', label: '数据方法与评分模型' }]}
+  category={sectionName}
+  schema={schema}
+>
+  {d.tool !== 'none' && <ToolWidget slot="before" tool={d.tool} />}
+  <Content />
+</ContentPage>

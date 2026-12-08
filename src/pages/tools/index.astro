@@ -1,0 +1,14 @@
+---
+import SectionIndex from '../../components/SectionIndex.astro';
+---
+<SectionIndex
+  section="tools"
+  title="IP 工具箱：DNS、WebRTC、ASN 检测与 IPPURE 研究"
+  h1="IP 工具箱"
+  description="机场 IP 的独立检测工具集合：出口 IP 检测、DNS 解析器检测、WebRTC 本地检测、ASN 与 RDAP 查询，以及第三方工具 IPPURE 的使用研究。"
+  lead="所有工具都需要你主动点击才会执行。会向第三方发送地址的功能都会先征得同意；尚未部署的检测设施会如实显示“数据源未配置”。"
+  extra={[
+    { href: '/ip-check/', title: 'IP 检测（16 项检测任务）', text: '出口地址、多库定位、ASN、RDAP、IP 类型、匿名网络、滥用、黑名单、DNS、WebRTC 等综合检测。' },
+    { href: '/ip-purity/simulator/', title: 'IP 信誉评分模拟实验室', text: '调整风险信号与数据覆盖率，观察评分如何变化（模拟数据）。' },
+  ]}
+/>

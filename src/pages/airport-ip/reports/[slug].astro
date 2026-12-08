@@ -1,0 +1,62 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { isStale, KIND_LABEL, VERIFICATION_LABEL } from '../../../lib/airports';
+import { articleSchema } from '../../../lib/seo/schema';
+
+export async function getStaticPaths() {
+  const reports = await getCollection('reports');
+  return reports.map((r) => ({ params: { slug: r.data.slug }, props: { r } }));
+}
+const { r } = Astro.props;
+const d = r.data;
+const { Content } = await render(r);
+const path = `/airport-ip/reports/${d.slug}/`;
+const description = `${d.brandName}${KIND_LABEL[d.kind]}原始记录：测试时间 ${d.testDate ?? '未记录'}${d.node ? `，节点 ${d.node}` : ''}${d.asn ? `，${d.asn}` : ''}。数据由站长实测，附测试工具与研究限制说明。`;
+const date = d.testDate?.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+const dt = date ? new Date(`${date}T00:00:00Z`) : new Date('2026-12-07T00:00:00Z');
+const stale = isStale(d.testDate);
+---
+<Base title={d.title} description={description.slice(0, 158)} path={path} ogType="article" published={dt} updated={dt}
+  crumbs={[{ name: '首页', href: '/' }, { name: '机场 IP 档案', href: '/airport-ip/' }, { name: '站长实测记录', href: '/airport-ip/reports/' }, { name: d.title, href: path }]}
+  schema={[articleSchema({ title: d.title, description, path, published: dt, updated: dt, type: 'Article' })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">站长实测记录 · {KIND_LABEL[d.kind]}</div>
+      <h1>{d.title}</h1>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag brand">{VERIFICATION_LABEL[d.verification]}</span>{stale && <span class="tag warn">超过 90 天，已降级展示</span>}</p>
+      <div class="meta"><span>品牌：<a href={`/airport-ip/${d.brandSlug}/`}>{d.brandName} 档案</a></span><span>测试时间：{d.testWindow ?? d.testDate ?? '未记录'}</span><span>来源文件：{d.sourceFile}</span></div>
+    </div>
+  </header>
+  <section class="section" style="border:none">
+    <div class="container grid-12">
+      <div class="span-7 prose">
+        <Content />
+        <h2>研究限制与说明</h2>
+        <ul>
+          <li>这是一次测试的快照，只代表当时、该节点、该测试网络下的结果。</li>
+          <li>{d.kind === 'exit-ip-sample' ? '出口地区与 ASN 来自测试工具显示；原始资料未提供完整 IP，本站不公开地址。该样本尚未记录 IP 信誉评分。' : '延迟或测速读数不代表出口 IP 的信誉状况，也不代表长期在线率。'}</li>
+          <li>原始测试截图尚未导入本站，导入后会附在本页。</li>
+        </ul>
+      </div>
+      <div class="span-5">
+        <div class="card brand-card">
+          <h2 style="font-size:19px">样本字段</h2>
+          <div class="row"><span>品牌</span><span>{d.brandName}</span></div>
+          <div class="row"><span>记录类型</span><span>{KIND_LABEL[d.kind]}</span></div>
+          <div class="row"><span>测试时间</span><span>{d.testWindow ?? '未记录'}</span></div>
+          <div class="row"><span>测试工具</span><span>{d.tool ?? '未记录'}</span></div>
+          <div class="row"><span>节点</span><span>{d.node ?? '多节点'}</span></div>
+          <div class="row"><span>出口地区</span><span>{d.exitRegion ?? '—'}</span></div>
+          <div class="row"><span>ASN</span><span class="mono">{d.asn ?? '—'}</span></div>
+          <div class="row"><span>网络运营商</span><span>{d.operator ?? '—'}</span></div>
+          <div class="row"><span>出口 IP（脱敏）</span><span>{d.ipMasked ?? '未提供'}</span></div>
+          <div class="row"><span>IP 类型及依据</span><span>{d.ipType ?? '未记录'}</span></div>
+          <div class="row"><span>IP 信誉评分</span><span>{d.reputationScore ?? '未记录'}</span></div>
+          <div class="row"><span>原始截图</span><span>{d.screenshots.length ? `${d.screenshots.length} 张` : '尚未导入'}</span></div>
+        </div>
+        <p class="small muted" style="margin-top:12px">想自行验证当前出口？使用 <a href="/ip-check/">IP 检测</a>。</p>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>OG 模板</title>
+<!-- 用于生成 public/og-default.png：node scripts/make-og.mjs -->
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: #071A17;
+    color: #F3FBF8;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    position: relative;
+  }
+  .grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(50,230,180,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(50,230,180,.08) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .wrap { position: absolute; inset: 72px 80px; display: flex; flex-direction: column; }
+  .kicker { font-family: Consolas, "JetBrains Mono", monospace; letter-spacing: .18em; color: #32E6B4; font-size: 22px; }
+  h1 { font-size: 92px; line-height: 1.05; margin: 28px 0 18px; font-weight: 800; letter-spacing: -0.01em; }
+  p { font-size: 34px; color: #B9D6CE; margin: 0; }
+  .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-family: Consolas, "JetBrains Mono", monospace; font-size: 26px; color: #8FB5AA; }
+  .ring { position: absolute; right: 90px; top: 110px; width: 260px; height: 260px; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <svg class="ring" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#32E6B4" stroke-width="1.6" stroke-dasharray="56 19"/><circle cx="16" cy="16" r="3.4" fill="#32E6B4"/></svg>
+  <div class="wrap">
+    <div class="kicker">AIRPORT IP AUTHORITY</div>
+    <h1>机场 IP</h1>
+    <p>机场 IP 检测 · 出口 IP 质量 · 原生 IP 知识研究</p>
+    <div class="foot"><span>jichangip.blog</span><span>IP 信誉评分 V1.0</span></div>
+  </div>
+</body>
+</html>

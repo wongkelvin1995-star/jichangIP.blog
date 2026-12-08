@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro';
+import { DIMENSIONS, GRADES, MIN_COVERAGE_FOR_SCORE } from '../../lib/scoring/reputation';
+import { articleSchema } from '../../lib/seo/schema';
+
+const title = 'IP 纯净度：评分怎么看、多少算好与风险值解读';
+const description = 'IP 纯净度研究：解释 IP 纯净度评分的来源、风险值与信誉度的关系、多少分算好、数据覆盖率为何重要，以及纯净度不能代表账号安全或平台可用性的原因。';
+const published = new Date('2026-12-07T00:00:00Z');
+const bands = GRADES.map((g, i) => ({ ...g, max: i === 0 ? 100 : GRADES[i - 1]!.min - 1 }));
+---
+<Base title={title} description={description} path="/ip-purity/" crumbs={[{ name: '首页', href: '/' }, { name: 'IP 纯净度', href: '/ip-purity/' }]} ogType="article" published={published} updated={published}
+  schema={[articleSchema({ title, description, path: '/ip-purity/', published, updated: published, type: 'Article' })]}>
+  <header class="page-hero">
+    <div class="container">
+      <div class="kicker">IP Purity Intelligence Laboratory</div>
+      <h1>IP 纯净度研究：分数背后是哪些证据</h1>
+      <p class="lead">“IP 纯净度”是中文社区对 IP 信誉的通俗叫法。真正有用的不是一个分数，而是分数背后的证据：哪些数据源查过、查到了什么、哪些还没查。</p>
+      <div class="meta"><span>作者：<a href="/author/kevin/">凯文</a></span><span>发布与更新：2026-12-07</span><span>评分模型 V1.0</span></div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container grid-12">
+      <div class="span-7 prose">
+        <h2 style="border:none;margin-top:0;padding:0">IP 纯净度检测到底在测什么</h2>
+        <p>不同网站的“纯净度”“风险值”“欺诈分”名称不同，但大多由四类信号组成：</p>
+        <ul>
+          <li><b>历史滥用</b>：该地址是否被举报过垃圾邮件、扫描、暴力破解等行为；</li>
+          <li><b>代理与匿名网络</b>：是否被数据库归类为 VPN、公开代理、Tor 出口或隐私中继；</li>
+          <li><b>托管网络</b>：地址是否属于数据中心、云服务或托管商的网段；</li>
+          <li><b>黑名单</b>：是否被 DNSBL 等名单收录。</li>
+        </ul>
+        <p>“IP 风险值”通常越高越差，“IP 纯净度”和“IP 信誉度”通常越高越好，它们描述的是同一类问题的两个方向。本站使用“IP 信誉评分”，从 100 分开始，减去<b>已核实</b>的风险扣分。</p>
+
+        <h2>IP 纯净度多少算好</h2>
+        <p>在本站模型中，分数区间对应以下说明。注意措辞都是“在已检查范围内”——分数不会替你判断某个平台会不会接受这个地址。</p>
+        <div class="table-wrap compact"><table>
+          <thead><tr><th>评分</th><th>展示说明</th></tr></thead>
+          <tbody>
+            {bands.map((b) => <tr><td class="mono">{b.min}–{b.max}</td><td>{b.label}</td></tr>)}
+            <tr><td>未知</td><td>数据不足，无法评分</td></tr>
+          </tbody>
+        </table></div>
+        <p>其他工具的阈值和权重不同，同一个地址在不同网站得到 82 分和 95 分都可能是合理的。比较时请看具体证据，而不是分数本身。详见 <a href="/blog/why-ip-scores-differ/">为什么同一个 IP 在不同检测网站的评分不一样</a>。</p>
+
+        <h2>为什么数据覆盖率比分数更重要</h2>
+        <p>如果一个工具只查了一个数据库，它给出的 100 分只能说明“这一个数据库里没有记录”。本站会单独计算覆盖率：每个风险维度有多少被实际查询到。</p>
+        <ul>
+          <li>覆盖率低于 {MIN_COVERAGE_FOR_SCORE * 100}%：不显示数值评分，只显示“数据不足”；</li>
+          <li>覆盖率在 {MIN_COVERAGE_FOR_SCORE * 100}%–99%：显示“暂定评分”，并给出未覆盖维度可能造成的分数区间；</li>
+          <li>缺失的数据<b>不会</b>被当作零风险。</li>
+        </ul>
+
+        <h2>IP 纯净度评分的扣分上限</h2>
+        <div class="table-wrap compact"><table>
+          <thead><tr><th>评分维度</th><th>最大扣分</th></tr></thead>
+          <tbody>{Object.values(DIMENSIONS).map((d) => <tr><td>{d.label}</td><td class="mono">{d.max}</td></tr>)}<tr><td><b>合计</b></td><td class="mono"><b>100</b></td></tr></tbody>
+        </table></div>
+        <p>同一维度的证据会去重并分组封顶：例如同一地址同时被两个来源标记为 Tor，只扣一次；匿名网络维度最多扣 30 分。完整算法与每档扣分见 <a href="/methodology/">数据方法</a>。</p>
+
+        <h2>IP 纯净度高就一定能用吗</h2>
+        <p>不能。IP 信誉只是网络环境评价的一部分。能否使用某项服务，还取决于平台公开的支持地区、服务条款、账号与支付状态、网络稳定性以及服务端状况。本站不会把高分描述成“防封”“解锁”或“一定可用”。请遵守目标平台的服务条款与使用要求。</p>
+
+        <h2>研究限制与说明</h2>
+        <ul>
+          <li>本站评分模型属于初始研究设定，未经大规模实测校准，不能预测账号风险或平台访问结果。</li>
+          <li>托管、VPN、Tor 等标记有大量正当用途，扣分只表示“部分平台可能更严格”，不代表恶意。</li>
+          <li>多个数据库可能共享上游数据，覆盖率高不等于证据完全独立。</li>
+        </ul>
+      </div>
+      <div class="span-5">
+        <div class="card">
+          <h2 style="font-size:20px">动手试试</h2>
+          <p>在模拟实验室里调整滥用记录、代理标记、网络类型、黑名单和数据覆盖率，实时观察评分与可能区间如何变化。</p>
+          <p><a class="btn" href="/ip-purity/simulator/">打开 IP 信誉模拟实验室</a></p>
+          <p style="margin:0"><a class="btn secondary" href="/ip-check/#detector">检测我的真实出口 IP</a></p>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="font-size:18px">相关研究</h2>
+          <ul style="padding-left:1.2em;font-size:15px">
+            <li><a href="/blog/what-is-ip-purity/">什么是 IP 纯净度？</a></li>
+            <li><a href="/blog/ip-purity-score-guide/">IP 纯净度多少算好？</a></li>
+            <li><a href="/tools/ippure/">IPPURE 工具研究</a></li>
+            <li><a href="/knowledge/ip-reputation/">IP 信誉与黑名单</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

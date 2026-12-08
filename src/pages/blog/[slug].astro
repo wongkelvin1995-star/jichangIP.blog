@@ -1,0 +1,38 @@
+---
+import { getCollection, render } from 'astro:content';
+import ContentPage from '../../layouts/ContentPage.astro';
+import { articleSchema } from '../../lib/seo/schema';
+import { labelFor } from '../../lib/seo/paths';
+
+export async function getStaticPaths() {
+  const all = await getCollection('articles');
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry, all } }));
+}
+
+const { entry, all } = Astro.props;
+const { Content, headings } = await render(entry);
+const d = entry.data;
+const path = `/blog/${entry.id}/`;
+const related = d.related
+  .map((slug) => all.find((a) => a.id === slug))
+  .filter((a): a is NonNullable<typeof a> => !!a)
+  .map((a) => ({ href: `/blog/${a.id}/`, label: a.data.title }));
+---
+<ContentPage
+  title={d.title}
+  h1={d.title}
+  description={d.description}
+  path={path}
+  crumbs={[{ name: '首页', href: '/' }, { name: '研究文章', href: '/blog/' }, { name: d.title, href: path }]}
+  published={d.published}
+  updated={d.updated}
+  headings={headings}
+  sources={d.sources}
+  related={related}
+  tools={d.relatedTools.map((t) => ({ href: t, label: labelFor(t) }))}
+  summary={d.summary}
+  category={d.category}
+  schema={[articleSchema({ title: d.title, description: d.description, path, published: d.published, updated: d.updated })]}
+>
+  <Content />
+</ContentPage>

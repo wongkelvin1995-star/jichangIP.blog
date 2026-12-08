@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import SimplePage from '../../../layouts/SimplePage.astro';
+import { personSchema } from '../../../lib/seo/schema';
+
+const articles = (await getCollection('articles')).sort((a, b) => a.data.order - b.data.order);
+---
+<SimplePage title="编辑凯文：机场 IP 资料整理与方法研究" h1="编辑凯文" path="/author/kevin/" kicker="Author"
+  description="凯文是机场 IP 的编辑，负责资料整理、检测方法研究、原创内容维护与机场 IP 档案更新。本页介绍编辑理念、工作方法、商业披露与已发布文章。"
+  updated="2026-12-08"
+  crumbs={[{ name: '首页', href: '/' }, { name: '关于本站', href: '/about/' }, { name: '编辑凯文', href: '/author/kevin/' }]}
+  schema={[personSchema()]}>
+  <p>凯文，31 岁，生活在广东广州，是机场 IP 的编辑，负责本站的资料整理、检测方法研究、原创内容维护及机场 IP 档案更新。</p>
+  <p>凯文使用过多个不同品牌、线路与套餐类型的机场服务，本站 <a href="/airport-ip-recommendation/">机场 IP 推荐名单</a> 的顺序即来自他的个人使用体验。为了让推荐不止停留在主观印象，他把使用体验、品牌公开资料与带日期的出口 IP 检测记录分开整理，读者可以分别核对每一项结论的来源。</p>
+
+  <div class="table-wrap compact"><table>
+    <caption class="small muted" style="text-align:left">作者信息</caption>
+    <tbody>
+      <tr><th scope="row">编辑</th><td>凯文</td></tr>
+      <tr><th scope="row">年龄</th><td>31 岁</td></tr>
+      <tr><th scope="row">所在地区</th><td>广东广州</td></tr>
+      <tr><th scope="row">研究领域</th><td>机场 IP、IP 纯净度、机场出口网络及使用体验</td></tr>
+      <tr><th scope="row">内容方向</th><td>机场推荐、IP 检测、网络知识及真实使用经验</td></tr>
+      <tr><th scope="row">个人理念</th><td>从使用体验出发，以可核查信息作为研究依据</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">本站不展示作者照片，也不列出未经核实的资质或认证。</p>
+
+  <h2>编辑理念</h2>
+  <ul>
+    <li><b>先证据，后结论</b>：每个结论都应能追溯到具体的数据源、测试时间和测试条件。</li>
+    <li><b>把“未知”说出来</b>：数据不足时宁可显示“数据不足”，也不用默认值填满页面。</li>
+    <li><b>区分来源</b>：编辑实测、官方声明、第三方资料分开标注。</li>
+    <li><b>不夸大</b>：不使用无法核实的承诺性表述。</li>
+  </ul>
+
+  <h2>工作方法</h2>
+  <p>机场档案中的实测记录来自站长实际测试，记录测试时间、工具、节点与出口信息；品牌提供的资料标注为官方声明。文章的外部引用以官方文档、RFC、注册机构和平台帮助中心为主，并在文末列出来源。具体规则见 <a href="/editorial-policy/">编辑政策</a> 与 <a href="/methodology/">数据方法</a>。</p>
+
+  <h2>商业披露</h2>
+  <p>本站部分页面包含商业推广链接，相关关系在 <a href="/disclosure/">商业合作披露</a> 中公开。</p>
+
+  <h2>已发布文章</h2>
+  <ul>{articles.map((a) => <li><a href={`/blog/${a.id}/`}>{a.data.title}</a> <small class="muted">（{a.data.updated.toISOString().slice(0, 10)}）</small></li>)}</ul>
+</SimplePage>

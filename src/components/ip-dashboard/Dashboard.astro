@@ -1,0 +1,129 @@
+---
+/**
+ * Airport IP Intelligence Laboratory 检测仪表盘。
+ * 静态 HTML 只包含说明与空状态；所有检测结果都在用户点击后由真实请求填充。
+ */
+import { CLIENT_CONFIG } from '../../data/site';
+import { TASKS } from '../../lib/client/tasks';
+import { STATUS_ICON, STATUS_LABEL } from '../../lib/types';
+
+interface Props {
+  headingLevel?: 'h2' | 'h3';
+  compact?: boolean;
+}
+const { headingLevel = 'h2' } = Astro.props;
+const H = headingLevel;
+const ringSvg = `<svg viewBox="0 0 120 120" role="img" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="9"/><circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="9" stroke-linecap="round" transform="rotate(-90 60 60)" style="stroke-dasharray:326.7;stroke-dashoffset:326.7"/><text class="num" x="60" y="66" text-anchor="middle">—</text><text class="unit" x="60" y="86" text-anchor="middle">/ 100</text></svg>`;
+---
+<section class="dash" id="detector" data-dashboard data-config={JSON.stringify(CLIENT_CONFIG)} aria-labelledby="dash-title">
+  <div class="dash-head">
+    <div class="section-head" style="margin-bottom:14px">
+      <div>
+        <div class="kicker">IP Intelligence Clean Dashboard PRO</div>
+        <H id="dash-title" style="margin:0">IP 检测仪表盘</H>
+      </div>
+      <span class="small dash-version">评分版本 V1.0 · <a href="/methodology/">查看评分方法</a></span>
+    </div>
+    <div class="mode-tabs" role="tablist" aria-label="检测模式">
+      <button type="button" role="tab" data-mode="self" aria-selected="true">A · 真实网络检测</button>
+      <button type="button" role="tab" data-mode="manual" aria-selected="false">B · 手动 IP 查询</button>
+      <a class="mode-link" href="/ip-purity/simulator/">C · 评分模拟实验室 →</a>
+    </div>
+  </div>
+  <div class="dash-body">
+
+  <div data-lookup hidden style="margin-bottom:14px">
+    <label for="lookup-ip" class="label" style="display:block;margin-bottom:6px">输入公网 IPv4 或 IPv6 地址（私有、保留、文档示例地址会被拦截）</label>
+    <div class="lookup-row">
+      <input id="lookup-ip" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="64" placeholder="例如 1.1.1.1 或 2606:4700:4700::1111" data-lookup-input />
+    </div>
+    <p class="small" data-lookup-msg aria-live="polite" style="color:var(--risk);margin:6px 0 0"></p>
+    <p class="small muted" style="margin:6px 0 0">手动查询只展示目标地址的公开情报，不会把你本人的 DNS、WebRTC、浏览器环境归属到被查询的地址。</p>
+  </div>
+
+  <div class="notice consent" style="margin-bottom:14px">
+    <label class="check-line">
+      <input type="checkbox" data-consent aria-label="同意把被检测的 IP 发送给已配置的第三方数据源" />
+      <span>我同意：为完成信誉与连通性检测，本次被检测的 IP 会发送给已配置的第三方数据源（如 AbuseIPDB、IPinfo、MaxMind、RDAP 注册机构），浏览器还会请求几个公开网站的资源以测试连通性。本站不建立与身份关联的检测历史。<a href="/privacy/">隐私政策</a></span>
+    </label>
+    <p class="small" style="margin:6px 0 0">不勾选也可以检测：只执行本站自身端点、WebRTC（本地）、延迟和浏览器环境等不涉及第三方信誉库的项目。</p>
+  </div>
+
+  <div class="btn-row" style="margin-bottom:16px">
+    <button type="button" class="btn" data-start>开始检测</button>
+    <button type="button" class="btn ghost" data-cancel disabled>取消检测</button>
+    <button type="button" class="btn ghost" data-rerun disabled>重新检测</button>
+    <button type="button" class="btn ghost" data-toggle-ip aria-pressed="false">隐藏 IP</button>
+  </div>
+
+  <div class="dash-top">
+    <div class="panel">
+      <div class="label" data-subject-label>当前公网出口 IP（服务器观察）</div>
+      <div class="big-ip ip-address" data-big-ip aria-live="polite">—</div>
+      <div class="field-grid" style="margin-top:14px" data-fields></div>
+    </div>
+    <div class="panel">
+      <div class="rings">
+        <div class="ring" data-ring-rep>
+          <Fragment set:html={ringSvg} />
+          <div class="cap">IP 信誉评分</div>
+          <div class="sub">未检测</div>
+        </div>
+        <div class="ring" data-ring-env>
+          <Fragment set:html={ringSvg} />
+          <div class="cap">环境一致性评分</div>
+          <div class="sub">未检测</div>
+        </div>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">两个评分相互独立。覆盖率低于 70% 时不显示信誉数值；未检测的项目不计为通过。</p>
+      <div style="margin-top:14px" data-score-detail></div>
+    </div>
+  </div>
+
+  <div style="margin:22px 0 10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+    <H style="font-size:20px;margin:0">16 项检测任务</H>
+    <span class="small muted" data-progress-text aria-live="polite">尚未开始检测</span>
+  </div>
+  <div class="progress" data-progress role="presentation"><span></span></div>
+  <div class="tasks" data-tasks style="margin-top:12px">
+    {TASKS.map((t, i) => (
+      <article class="task">
+        <div class="task-head"><span class="task-name">{String(i + 1).padStart(2, '0')} {t.name}</span><span class="status st-pending"><span class="ico" aria-hidden="true">{STATUS_ICON.pending}</span>{STATUS_LABEL.pending}</span></div>
+        <div class="task-detail">限制：{t.limitation}</div>
+      </article>
+    ))}
+  </div>
+
+  <H style="font-size:20px;margin:24px 0 10px">检测通过与异常报告</H>
+  <div class="grid-12" style="gap:12px" data-findings-wrap>
+    <div class="span-12" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))" data-findings></div>
+  </div>
+
+  <div class="grid-12" style="gap:12px;margin-top:16px">
+    <div class="span-6 panel panel-muted" id="data-sources">
+      <H style="font-size:17px">数据来源</H>
+      <div data-providers></div>
+    </div>
+    <div class="span-6 panel no-print">
+      <H style="font-size:17px">导出报告</H>
+      <p class="small muted" style="margin-bottom:10px">报告默认隐藏完整 IP，包含检测日期、模式、评分版本、覆盖率、风险解释与数据来源。</p>
+      <label class="check-line" style="margin-bottom:12px"><input type="checkbox" data-export-full /> <span>在导出的报告中包含完整 IP（默认脱敏）</span></label>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" data-export="text" disabled>复制文字报告</button>
+        <button type="button" class="btn ghost" data-export="json" disabled>导出 JSON</button>
+        <button type="button" class="btn ghost" data-export="png" disabled>生成 PNG 报告</button>
+        <button type="button" class="btn ghost" data-export="print" disabled>打印 / 保存 PDF</button>
+      </div>
+      <p class="small" style="margin:12px 0 0"><a href="/methodology/">查看评分方法</a> · <a href="#data-sources">查看数据来源</a></p>
+    </div>
+  </div>
+  <div class="print-only" style="margin-top:16px;font-size:11pt">Airport IP｜机场 IP · jichangip.blog — IP 信誉只是网络环境评价的一部分。</div>
+  </div>
+</section>
+
+<noscript><p class="notice warn">检测功能需要启用 JavaScript。检测方法与各项说明见 <a href="/methodology/">数据方法</a>。</p></noscript>
+
+<script>
+  import { initDashboard } from '../../lib/client/dashboard';
+  document.querySelectorAll<HTMLElement>('[data-dashboard]').forEach((el) => initDashboard(el));
+</script>
